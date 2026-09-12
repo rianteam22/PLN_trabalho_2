@@ -97,7 +97,7 @@ def main() -> int:
     print("Os caminhos marcados DESAFIO ANTI-BOT ficam de fora por decisao, nao")
     print("por impossibilidade: o cookie e trivial de replicar e se chama")
     print("'verified_human'. Seta-lo num script e mentir para passar por um")
-    print("controle de um servico publico. Ver docs/PLANO.md.")
+    print("controle de um servico publico.")
     return 0
 
 

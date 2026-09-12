@@ -1,4 +1,3 @@
-"""Roda todos os testes do projeto: python tests/run.py"""
 from __future__ import annotations
 
 import importlib

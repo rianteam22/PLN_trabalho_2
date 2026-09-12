@@ -1,14 +1,3 @@
-"""Quantos documentos do corpus tem economia como TEMA, e nao so como mencao.
-
-O corpus foi coletado com lookfor=economia em type=AllFields — qualquer registro
-que mencione o termo em qualquer campo indexado entra. Este script separa a
-mencao por onde ela aparece, em niveis exclusivos (cada documento conta uma vez,
-no nivel mais forte):
-
-    assunto  > titulo > resumo > outros campos > nenhum campo retido
-
-    python tools/conta_tematica.py
-"""
 from __future__ import annotations
 
 import re

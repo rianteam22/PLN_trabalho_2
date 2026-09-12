@@ -19,7 +19,7 @@ from .partitioner import Partition, plan_partitions
 
 log = logging.getLogger(__name__)
 
-RECORD_BATCH = 10  # 12 ids (641 chars de URL) passam, 13 dao 403. PLANO.md
+RECORD_BATCH = 10  # medido: 12 ids (641 chars de URL) passam, 13 dao 403
 
 
 def _write_json_gz(path: Path, payload: object) -> None:

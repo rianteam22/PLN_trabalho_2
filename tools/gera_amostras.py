@@ -1,11 +1,3 @@
-"""Gera amostras versionaveis de cada camada em docs/amostras/.
-
-data/ e gitignorado (2+ GB, reconstruivel), mas quem avalia o trabalho precisa
-ver dados sem rodar a coleta. Este script tira fatias pequenas e deterministicas
-de cada camada e produto — os mesmos primeiros N itens em qualquer maquina.
-
-    python tools/gera_amostras.py
-"""
 from __future__ import annotations
 
 import glob

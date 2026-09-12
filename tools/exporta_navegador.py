@@ -1,12 +1,3 @@
-"""Materializa Staging, Processed e Curated como shards .json.gz por id.
-
-O navegador.html le .json.gz nativamente, mas nao le Parquet+zstd. Este export
-resolve isso sem servidor: cada camada vira 100 shards em data/_navegador/,
-particionados por FNV-1a(id) % 100 — a mesma funcao implementada em JS na
-pagina, entao um clique carrega um shard so (~0,5 MB), nao a camada inteira.
-
-    python tools/exporta_navegador.py
-"""
 from __future__ import annotations
 
 import gzip

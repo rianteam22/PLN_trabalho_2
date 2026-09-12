@@ -17,3 +17,5 @@ data/processed/_pii/
 
 .playwright-mcp/
 *.png.tmp
+.claude/
+docs/

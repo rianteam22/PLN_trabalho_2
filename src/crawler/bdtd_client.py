@@ -14,10 +14,10 @@ log = logging.getLogger(__name__)
 API_BASE = "https://bdtd.ibict.br/vufind/api/v1"
 
 MAX_LIMIT = 100
-MAX_PAGE = 10  # medido; acima disto o servidor repete a pagina 10. PLANO.md
+MAX_PAGE = 10  # medido: acima disto o servidor repete a pagina 10
 MAX_RECORDS_PER_QUERY = MAX_LIMIT * MAX_PAGE
 
-MAX_FILTERS = 2  # o 3o filter[] devolve 429, que nao e limite de taxa. PLANO.md
+MAX_FILTERS = 2  # medido: o 3o filter[] devolve 429, que nao e limite de taxa
 
 BLOCK_COOLDOWN = 45
 
@@ -110,7 +110,7 @@ class _RateLimiter:
 class BDTDClient:
     """Cliente com retry exponencial e rate limit."""
 
-    requests_per_second: float = 0.5  # 2 req/s levou a bloqueio de IP. PLANO.md
+    requests_per_second: float = 0.5  # 2 req/s ja levou a bloqueio de IP
     request_budget: int | None = DEFAULT_REQUEST_BUDGET
     contact: str | None = None
     max_retries: int = 7
@@ -163,7 +163,7 @@ class BDTDClient:
                     f"execucao. Pare, espere e retome — o checkpoint continua de onde "
                     f"parou. Este limite existe porque uma coleta anterior fez ~4.300 "
                     f"requisicoes em 36 minutos a 2 req/s e teve o IP bloqueado "
-                    f"no firewall (curva medida em docs/PLANO.md)."
+                    f"no firewall."
                 )
 
             self._limiter.wait()
