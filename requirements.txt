@@ -1,0 +1,19 @@
+# Somente o que o codigo importa. Cada linha aqui foi conferida contra os
+# imports reais — dependencia declarada e nao usada ja custou caro neste
+# projeto (um modelo de 600 MB que nenhum import tocava).
+
+# --- coleta ---------------------------------------------------------------
+requests>=2.32
+beautifulsoup4>=4.12        # resolucao de link de PDF nas paginas dos repositorios
+lxml>=5.2                   # parser que o bs4 usa (BeautifulSoup(html, "lxml"))
+pymupdf>=1.24               # extracao de texto de PDF
+
+# --- camadas --------------------------------------------------------------
+pyarrow>=16.0               # Parquet + zstd (compressor embutido no wheel)
+ftfy>=6.2                   # conserto de mojibake na normalizacao
+datasketch>=1.6             # MinHash + LSH na deduplicacao
+
+# Previstos como trabalho futuro, de proposito FORA daqui (ver docs/PLANO.md):
+# embeddings densos (sentence-transformers + faiss) como complemento ao BM25,
+# e NER (spacy) como complemento a anonimizacao por padroes. Instalar 2 GB de
+# PyTorch que nenhum import usa nao e "estar preparado", e peso morto.
