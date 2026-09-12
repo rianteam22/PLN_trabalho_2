@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navegador do corpus — BDTD · Economia</title>
+<style>
+  :root{
+    --bg:#f4f6f4; --panel:#ffffff; --ink:#182420; --muted:#5c6a64; --faint:#8a968f;
+    --rule:#dbe2dc; --accent:#0e6156; --accent-soft:#e2efeb; --sel:#ecf3f0;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101513; --panel:#161d1a; --ink:#e4eae6; --muted:#8c9a94; --faint:#6b7973;
+      --rule:#242e2a; --accent:#4fb3a1; --accent-soft:#18302b; --sel:#1b2622;
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       display:flex;flex-direction:column}
+  header{display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap;
+         padding:.9rem 1.4rem;border-bottom:1px solid var(--rule)}
+  header h1{font-size:1.05rem;margin:0;font-weight:600}
+  header h1 small{color:var(--faint);font-weight:400}
+  .chips{display:flex;gap:.5rem;flex-wrap:wrap;margin-left:auto}
+  .chip{font-family:var(--mono);font-size:.72rem;padding:.15rem .55rem;border-radius:999px;
+        background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+
+  #abrir{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+         gap:1.2rem;padding:2rem}
+  #drop{border:2px dashed var(--rule);border-radius:8px;padding:3rem 4rem;text-align:center;
+        background:var(--panel);max-width:34rem;transition:border-color .15s}
+  #drop.arrasto{border-color:var(--accent)}
+  #drop p{margin:.4rem 0}
+  #drop .ou{color:var(--faint);font-size:.85rem}
+  #drop .dica{color:var(--muted);font-size:.82rem;max-width:26rem;margin:1rem auto 0}
+  button{font:inherit;background:var(--accent);color:#fff;border:0;border-radius:4px;
+         padding:.5rem 1.1rem;cursor:pointer}
+  button.leve{background:transparent;color:var(--accent);border:1px solid var(--rule)}
+  #progresso{width:min(34rem,90%)}
+  #barra{height:6px;background:var(--rule);border-radius:3px;overflow:hidden}
+  #barra i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+  #prog-txt{font-family:var(--mono);font-size:.78rem;color:var(--muted);text-align:center}
+  .aviso{color:#9b3b33;background:var(--panel);border:1px solid var(--rule);
+         padding:.7rem 1rem;border-radius:4px;max-width:34rem}
+
+  #app{flex:1;display:flex;flex-direction:column;min-height:0}
+  #barra-filtros{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;
+                 padding:.7rem 1.4rem;border-bottom:1px solid var(--rule)}
+  #q{flex:1 1 16rem;font:inherit;padding:.45rem .7rem;border:1px solid var(--rule);
+     border-radius:4px;background:var(--panel);color:var(--ink)}
+  #q:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  select{font:inherit;font-size:.86rem;padding:.4rem .5rem;border:1px solid var(--rule);
+         border-radius:4px;background:var(--panel);color:var(--ink);max-width:15rem}
+  #conta{font-family:var(--mono);font-size:.75rem;color:var(--muted);
+         padding:.45rem 1.4rem;border-bottom:1px solid var(--rule)}
+
+  #painel{flex:1;display:grid;grid-template-columns:minmax(24rem,42%) 1fr;min-height:0}
+  #lista-wrap{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--rule)}
+  #lista{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+  #lista li{padding:.6rem 1.4rem;border-bottom:1px solid var(--rule);cursor:pointer}
+  #lista li:hover{background:var(--sel)}
+  #lista li.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--accent)}
+  #lista h3{margin:0;font-size:.9rem;font-weight:500;line-height:1.35;
+            display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #lista .meta{margin:.15rem 0 0;font-size:.76rem;color:var(--muted)}
+  .tag-ft{color:var(--accent);font-weight:600}
+  #pag{display:flex;gap:.8rem;align-items:center;justify-content:center;
+       padding:.5rem;border-top:1px solid var(--rule);font-size:.82rem}
+  #pag button{padding:.25rem .8rem;font-size:.82rem}
+  #pag button:disabled{opacity:.35;cursor:default}
+
+  #detalhe{overflow-y:auto;padding:1.2rem 1.6rem}
+  #detalhe .vazio{color:var(--faint);margin-top:4rem;text-align:center}
+  #detalhe h2{font-size:1.15rem;font-weight:600;line-height:1.35;margin:0 0 .8rem;
+              font-family:Georgia,serif}
+  table.campos{border-collapse:collapse;font-size:.85rem;width:100%;margin-bottom:1rem}
+  table.campos td{padding:.28rem .8rem .28rem 0;vertical-align:top;
+                  border-bottom:1px solid var(--rule)}
+  table.campos td:first-child{font-family:var(--mono);font-size:.72rem;color:var(--muted);
+                              white-space:nowrap;width:8.5rem}
+  .prose{font-family:Georgia,serif;font-size:.95rem;line-height:1.65;max-width:42rem;
+         white-space:pre-wrap}
+  #detalhe a{color:var(--accent);word-break:break-all}
+  details{margin:1rem 0}
+  summary{cursor:pointer;color:var(--muted);font-size:.85rem}
+  .abas{display:flex;gap:.15rem;border-bottom:1px solid var(--rule);margin:.9rem 0 1rem}
+  .abas button{background:transparent;color:var(--muted);border:0;border-radius:0;
+               border-bottom:2px solid transparent;padding:.35rem .85rem;
+               font-size:.85rem;cursor:pointer}
+  .abas button.ativa{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .abas .atalho{margin-left:auto;align-self:center;font-family:var(--mono);
+                font-size:.68rem;color:var(--faint)}
+  .banner{border-left:3px solid #9b3b33;background:var(--panel);
+          padding:.7rem 1rem;margin:.4rem 0 1rem;font-size:.9rem}
+  .banner.ok{border-left-color:var(--accent)}
+  .banner .mono{font-family:var(--mono);font-size:.8rem}
+  .produtos{list-style:none;padding:0;margin:.4rem 0;font-size:.9rem}
+  .produtos li{padding:.35rem 0;border-bottom:1px solid var(--rule)}
+  .produtos .rotulo{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;
+                    text-transform:uppercase;color:var(--accent);margin-right:.6rem}
+  #detalhe .secao{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;
+                  text-transform:uppercase;color:var(--accent);margin:1.4rem 0 .5rem}
+  .ft-meta{font-family:var(--mono);font-size:.74rem;color:var(--muted);margin:.3rem 0 .8rem}
+
+  @media (max-width:900px){
+    #painel{grid-template-columns:1fr}
+    #lista-wrap{border-right:0;max-height:45vh;border-bottom:1px solid var(--rule)}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Navegador do corpus <small>· BDTD Economia · lê data/raw direto do disco</small></h1>
+  <div class="chips" id="chips"></div>
+</header>
+
+<section id="abrir">
+  <div id="drop">
+    <p><strong>Arraste a pasta <code>data/</code></strong> (ou <code>data/raw</code>) para cá</p>
+    <p class="ou">ou</p>
+    <button id="btn-reabrir" hidden></button>
+    <button id="btn-pasta">Escolher pasta…</button>
+    <button id="btn-fsa" class="leve" hidden>Escolher e lembrar</button>
+    <input id="inp-pasta" type="file" webkitdirectory hidden>
+    <p class="dica">Sem servidor e sem upload: o navegador lê os <code>.json.gz</code>
+       localmente, com descompressão nativa. Nada sai da sua máquina.
+       Uma página aberta do disco não pode ler pasta nenhuma sozinha — entregar a
+       pasta é o consentimento. No Chrome e Edge ela fica lembrada: das próximas
+       vezes, reabrir é um clique.</p>
+  </div>
+  <div id="progresso" hidden>
+    <div id="barra"><i></i></div>
+    <p id="prog-txt"></p>
+  </div>
+  <p id="aviso" class="aviso" hidden></p>
+</section>
+
+<main id="app" hidden>
+  <div id="barra-filtros">
+    <input id="q" type="search" placeholder="buscar por título, autor ou id — atalho /">
+    <select id="f-ano"><option value="">ano · todos</option></select>
+    <select id="f-inst"><option value="">instituição · todas</option></select>
+    <select id="f-niv"><option value="">nível · todos</option></select>
+    <select id="f-tema"><option value="">economia · em qualquer campo</option></select>
+    <select id="f-ord">
+      <option value="ano-desc">ano ↓</option>
+      <option value="ano-asc">ano ↑</option>
+      <option value="titulo">título A–Z</option>
+    </select>
+    <button id="btn-limpar" class="leve">limpar</button>
+  </div>
+  <p id="conta"></p>
+  <div id="painel">
+    <section id="lista-wrap">
+      <ul id="lista"></ul>
+      <nav id="pag">
+        <button id="pg-ant">‹ anterior</button>
+        <span id="pg-info"></span>
+        <button id="pg-prox">próxima ›</button>
+      </nav>
+    </section>
+    <aside id="detalhe"><p class="vazio">Selecione um registro — setas ↑↓ navegam, / busca.</p></aside>
+  </div>
+</main>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const first = v => Array.isArray(v) ? (v.length ? v[0] : '') : (v ?? '');
+const lista = v => Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]);
+const fmt = n => Number(n).toLocaleString('pt-BR');
+const NIVEL = {masterThesis: 'mestrado', doctoralThesis: 'doutorado'};
+
+const S = {
+  files: [], ft: new Map(), idx: [], byId: new Map(),
+  filtrados: [], pag: 0, POR_PAG: 50, sel: -1, cache: new Map(),
+  nav: {staging: new Map(), processed: new Map(), curated: new Map()},
+  cacheNav: new Map(), aba: 'raw', doc: null,
+};
+
+async function gunzipJSON(file) {
+  const resp = new Response(file.stream().pipeThrough(new DecompressionStream('gzip')));
+  return JSON.parse(await resp.text());
+}
+
+function aviso(msg) { const el = $('#aviso'); el.textContent = msg; el.hidden = false; }
+
+function classifica(entradas) {
+  for (const {path, file} of entradas) {
+    if (!path.endsWith('.json.gz')) continue;
+    const nav = path.match(/(^|\/)_navegador\/(staging|processed|curated)\/shard=(\d+)\.json\.gz$/);
+    if (nav) S.nav[nav[2]].set(+nav[3], file);
+    else if (/(^|\/)records\//.test(path)) S.files.push(file);
+    else if (/(^|\/)fulltext\//.test(path)) S.ft.set(file.name.slice(0, -'.json.gz'.length), file);
+  }
+}
+
+async function varreEntries(entries) {
+  const out = [];
+  async function desce(entry, base) {
+    if (entry.isFile) {
+      const f = await new Promise((ok, err) => entry.file(ok, err));
+      out.push({path: base + entry.name, file: f});
+    } else if (entry.isDirectory) {
+      const rd = entry.createReader();
+      for (;;) {
+        const lote = await new Promise((ok, err) => rd.readEntries(ok, err));
+        if (!lote.length) break;
+        for (const e of lote) await desce(e, base + entry.name + '/');
+      }
+    }
+  }
+  for (const e of entries) await desce(e, '');
+  return out;
+}
+
+async function pool(itens, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({length: n}, async () => {
+    while (i < itens.length) { const j = i++; await fn(itens[j], j); }
+  }));
+}
+
+function progresso(feitos) {
+  $('#barra i').style.width = (feitos / S.files.length * 100).toFixed(1) + '%';
+  $('#prog-txt').textContent =
+    `${fmt(feitos)}/${fmt(S.files.length)} arquivos · ${fmt(S.idx.length)} registros`;
+}
+
+async function indexar() {
+  if (!('DecompressionStream' in window))
+    return aviso('Este navegador não tem DecompressionStream — use uma versão recente de Chrome, Edge, Firefox ou Safari.');
+  if (!S.files.length)
+    return aviso('Nenhum raw/records/*.json.gz encontrado. Arraste a pasta data/ ou data/raw.');
+
+  $('#drop').hidden = true; $('#aviso').hidden = true; $('#progresso').hidden = false;
+  let feitos = 0;
+  await pool(S.files, 4, async (file, fi) => {
+    let dados;
+    try { dados = await gunzipJSON(file); }
+    catch (e) { console.warn('ilegível:', file.name, e); feitos++; return; }
+    const recs = Array.isArray(dados) ? dados : (dados.records || []);
+    for (const r of recs) {
+      if (!r || !r.id || S.byId.has(r.id)) continue;
+      const d = r.rawData || {};
+      const t = String(first(d.title) || '(sem título)');
+      const a = String(first(d.author) || first(d['dc.contributor.author.fl_str_mv']) || '');
+      const nAss = norm(lista(d.topic).join(' '));
+      const nRes = norm(lista(d.description).join(' '));
+      const nTit = norm(t);
+      const tema = nAss.includes('econom') ? 'assunto'
+                 : nTit.includes('econom') ? 'titulo'
+                 : nRes.includes('econom') ? 'resumo' : 'indireta';
+      const e = {
+        id: r.id, t, a, fi, tema,
+        ano: parseInt(first(d.publishDate), 10) || null,
+        inst: String(first(d.institution) || ''),
+        niv: NIVEL[first(d.format)] || 'outro',
+        tn: nTit + ' ' + norm(a) + ' ' + norm(r.id),
+      };
+      S.byId.set(r.id, e); S.idx.push(e);
+    }
+    feitos++;
+    if (feitos % 20 === 0 || feitos === S.files.length) progresso(feitos);
+  });
+
+  S.idx.sort((x, y) => (y.ano || 0) - (x.ano || 0) || x.t.localeCompare(y.t, 'pt'));
+  montaFacetas(); montaChips(); aplicar();
+  $('#abrir').hidden = true; $('#app').hidden = false; $('#q').focus();
+}
+
+function montaChips() {
+  const nAssunto = S.idx.filter(e => e.tema === 'assunto').length;
+  $('#chips').innerHTML =
+    `<span class="chip">${fmt(S.idx.length)} registros</span>` +
+    `<span class="chip">${fmt(nAssunto)} com economia no assunto</span>` +
+    `<span class="chip">${fmt(S.ft.size)} textos integrais</span>` +
+    `<span class="chip">${fmt(S.files.length)} arquivos</span>`;
+}
+
+function montaFacetas() {
+  const anos = [...new Set(S.idx.map(e => e.ano).filter(Boolean))].sort((a, b) => b - a);
+  $('#f-ano').innerHTML = '<option value="">ano · todos</option>' +
+    anos.map(a => `<option>${a}</option>`).join('');
+
+  const porInst = new Map();
+  for (const e of S.idx) if (e.inst) porInst.set(e.inst, (porInst.get(e.inst) || 0) + 1);
+  const top = [...porInst.entries()].sort((a, b) => b[1] - a[1]).slice(0, 80);
+  $('#f-inst').innerHTML = '<option value="">instituição · todas</option>' +
+    top.map(([i, n]) => `<option value="${esc(i)}">${esc(i)} · ${fmt(n)}</option>`).join('');
+
+  const porNiv = new Map();
+  for (const e of S.idx) porNiv.set(e.niv, (porNiv.get(e.niv) || 0) + 1);
+  $('#f-niv').innerHTML = '<option value="">nível · todos</option>' +
+    [...porNiv.entries()].sort((a, b) => b[1] - a[1])
+      .map(([n, c]) => `<option value="${esc(n)}">${esc(n)} · ${fmt(c)}</option>`).join('');
+
+  const TEMAS = [['assunto', 'economia no assunto'], ['titulo', 'economia no título'],
+                 ['resumo', 'economia só no resumo'], ['indireta', 'menção indireta']];
+  const porTema = new Map();
+  for (const e of S.idx) porTema.set(e.tema, (porTema.get(e.tema) || 0) + 1);
+  $('#f-tema').innerHTML = '<option value="">economia · em qualquer campo</option>' +
+    TEMAS.filter(([k]) => porTema.get(k))
+      .map(([k, rot]) => `<option value="${k}">${rot} · ${fmt(porTema.get(k))}</option>`)
+      .join('');
+}
+
+function aplicar() {
+  const q = norm($('#q').value.trim());
+  const ano = $('#f-ano').value, inst = $('#f-inst').value, niv = $('#f-niv').value;
+  const tema = $('#f-tema').value;
+  let fs = S.idx.filter(e =>
+    (!q || e.tn.includes(q)) &&
+    (!ano || e.ano === +ano) &&
+    (!inst || e.inst === inst) &&
+    (!niv || e.niv === niv) &&
+    (!tema || e.tema === tema));
+  const ord = $('#f-ord').value;
+  if (ord === 'ano-asc')
+    fs = [...fs].sort((a, b) => (a.ano || 9999) - (b.ano || 9999) || a.t.localeCompare(b.t, 'pt'));
+  else if (ord === 'titulo')
+    fs = [...fs].sort((a, b) => a.t.localeCompare(b.t, 'pt'));
+  S.filtrados = fs; S.pag = 0; S.sel = -1;
+  renderLista(); renderConta();
+  $('#detalhe').innerHTML = '<p class="vazio">Selecione um registro — setas ↑↓ navegam, / busca.</p>';
+}
+
+function renderConta() {
+  const n = S.filtrados.length, pgs = Math.max(1, Math.ceil(n / S.POR_PAG));
+  $('#conta').textContent =
+    `${fmt(n)} de ${fmt(S.idx.length)} registros · página ${fmt(S.pag + 1)} de ${fmt(pgs)}`;
+  $('#pg-info').textContent = `${fmt(S.pag + 1)} / ${fmt(pgs)}`;
+  $('#pg-ant').disabled = S.pag === 0;
+  $('#pg-prox').disabled = S.pag >= pgs - 1;
+}
+
+function renderLista() {
+  const ini = S.pag * S.POR_PAG;
+  const fatia = S.filtrados.slice(ini, ini + S.POR_PAG);
+  $('#lista').innerHTML = fatia.map((e, k) => {
+    const i = ini + k;
+    const ft = S.ft.has(e.id) ? ' · <span class="tag-ft">texto integral</span>' : '';
+    return `<li data-i="${i}" class="${i === S.sel ? 'sel' : ''}">
+      <h3>${esc(e.t)}</h3>
+      <p class="meta">${e.ano ?? 's.d.'} · ${esc(e.inst)} · ${e.niv}` +
+      `${e.a ? ' · ' + esc(e.a) : ''}${ft}</p></li>`;
+  }).join('');
+}
+
+async function cacheArquivo(fi) {
+  if (S.cache.has(fi)) { const v = S.cache.get(fi); S.cache.delete(fi); S.cache.set(fi, v); return v; }
+  const dados = await gunzipJSON(S.files[fi]);
+  S.cache.set(fi, dados);
+  if (S.cache.size > 6) S.cache.delete(S.cache.keys().next().value);
+  return dados;
+}
+
+async function abre(i) {
+  if (i < 0 || i >= S.filtrados.length) return;
+  S.sel = i;
+  const pg = Math.floor(i / S.POR_PAG);
+  if (pg !== S.pag) { S.pag = pg; renderLista(); renderConta(); }
+  else {
+    for (const li of $('#lista').children) li.classList.toggle('sel', +li.dataset.i === i);
+  }
+  const liSel = $('#lista li.sel');
+  if (liSel) liSel.scrollIntoView({block: 'nearest'});
+
+  const e = S.filtrados[i];
+  const dados = await cacheArquivo(e.fi);
+  const recs = Array.isArray(dados) ? dados : (dados.records || []);
+  const rec = recs.find(r => r.id === e.id);
+  S.doc = {e, d: rec ? rec.rawData || {} : {}};
+  renderDetalhe();
+}
+
+// ---- shards por camada (gerados por tools/exporta_navegador.py) ----
+function fnv(s) {
+  const b = new TextEncoder().encode(s);
+  let h = 0x811c9dc5;
+  for (const x of b) h = Math.imul(h ^ x, 0x01000193) >>> 0;
+  return h;
+}
+
+async function navReg(camada, id) {
+  const mapa = S.nav[camada];
+  if (!mapa.size) return {semExport: true};
+  const n = fnv(id) % 100;
+  const chave = camada + ':' + n;
+  let dados = S.cacheNav.get(chave);
+  if (dados) { S.cacheNav.delete(chave); S.cacheNav.set(chave, dados); }
+  else {
+    const f = mapa.get(n);
+    if (!f) return {reg: null};
+    dados = await gunzipJSON(f);
+    S.cacheNav.set(chave, dados);
+    if (S.cacheNav.size > 12) S.cacheNav.delete(S.cacheNav.keys().next().value);
+  }
+  return {reg: dados[id] ?? null};
+}
+
+// ---- detalhe em abas: uma por camada ----
+const ABAS = [['raw', 'Raw'], ['staging', 'Staging'],
+              ['processed', 'Processed'], ['curated', 'Curated']];
+
+function renderDetalhe() {
+  const {e} = S.doc;
+  $('#detalhe').innerHTML =
+    `<h2>${esc(e.t)}</h2>
+     <div class="abas" role="tablist">` +
+    ABAS.map(([k, rot], n) =>
+      `<button data-aba="${k}" role="tab" class="${k === S.aba ? 'ativa' : ''}">${rot}</button>`
+    ).join('') +
+    `<span class="atalho">teclas 1–4</span></div>
+     <div id="aba-corpo"></div>`;
+  $('#detalhe .abas').onclick = ev => {
+    const b = ev.target.closest('button[data-aba]');
+    if (b) trocaAba(b.dataset.aba);
+  };
+  renderAba();
+}
+
+function trocaAba(aba) {
+  S.aba = aba;
+  for (const b of $('#detalhe .abas').querySelectorAll('button[data-aba]'))
+    b.classList.toggle('ativa', b.dataset.aba === aba);
+  renderAba();
+}
+
+function tr(rot, v) {
+  const txt = Array.isArray(v) ? v.map(esc).join('<br>') : esc(v);
+  return `<tr><td>${esc(rot)}</td><td>${txt}</td></tr>`;
+}
+
+function tabelaCampos(reg, ordem, pular = []) {
+  const feitos = new Set(pular);
+  const linhas = [];
+  for (const [k, rot] of ordem)
+    if (reg[k] != null && String(reg[k]) !== '') { linhas.push(tr(rot, reg[k])); feitos.add(k); }
+  for (const k of Object.keys(reg))
+    if (!feitos.has(k) && reg[k] != null && String(reg[k]) !== '') linhas.push(tr(k, reg[k]));
+  return `<table class="campos">${linhas.join('')}</table>`;
+}
+
+const SEM_EXPORT =
+  `<div class="banner">Esta camada ainda não foi exportada para o navegador.
+   Rode <span class="mono">python tools/exporta_navegador.py</span> e recarregue a pasta.</div>`;
+
+async function renderAba() {
+  const corpo = $('#aba-corpo');
+  if (!corpo) return;
+  const {e, d} = S.doc;
+  const minhaAba = S.aba;
+  corpo.innerHTML = '<p class="vazio">carregando…</p>';
+
+  let html = '';
+  if (minhaAba === 'raw') html = abaRaw(e, d);
+  else if (minhaAba === 'staging') html = await abaStaging(e);
+  else if (minhaAba === 'processed') html = await abaProcessed(e);
+  else html = await abaCurated(e);
+  if (S.aba !== minhaAba || S.doc.e !== e) return;
+
+  corpo.innerHTML = html;
+  const btnFt = $('#btn-ft');
+  if (btnFt) btnFt.onclick = () => carregaFT(e.id);
+  const btnRep = $('#btn-rep');
+  if (btnRep) btnRep.onclick = () => abrePorId(btnRep.dataset.id);
+}
+
+function abaRaw(e, d) {
+  const ordem = [
+    ['author', 'Autor'], ['dc.contributor.none.fl_str_mv', 'Contribuidores'],
+    ['publishDate', 'Ano'], ['format', 'Formato'], ['language', 'Idioma'],
+    ['institution', 'Instituição'], ['network_name_str', 'Rede'],
+    ['topic', 'Assuntos'], ['oai_identifier_str', 'OAI'],
+  ];
+  const linhas = ordem
+    .filter(([k]) => d[k] != null && String(first(d[k])) !== '')
+    .map(([k, rot]) => tr(rot, lista(d[k])));
+  const urls = lista(d.url).map(u =>
+    `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join('<br>');
+  if (urls) linhas.push(`<tr><td>URLs</td><td>${urls}</td></tr>`);
+  linhas.push(`<tr><td>id</td><td><code>${esc(e.id)}</code></td></tr>`);
+
+  const resumos = lista(d.description).map(r => `<p class="prose">${esc(r)}</p>`).join('');
+  const chaves = Object.keys(d).sort();
+  const tudo = chaves.map(k => {
+    let v = JSON.stringify(d[k]);
+    if (v.length > 400) v = v.slice(0, 400) + '…';
+    return `<tr><td>${esc(k)}</td><td><code style="font-size:.72rem">${esc(v)}</code></td></tr>`;
+  }).join('');
+  const ft = S.ft.has(e.id)
+    ? `<p class="secao">Texto integral (raw/fulltext)</p>
+       <div id="ft-zona"><button id="btn-ft">abrir texto integral</button></div>` : '';
+
+  return `<div class="banner ok">Como veio da API, sem tratamento — ${chaves.length} campos.</div>
+     <table class="campos">${linhas.join('')}</table>
+     ${resumos ? '<p class="secao">Resumo (campo description)</p>' + resumos : ''}
+     ${ft}
+     <details><summary>todos os ${chaves.length} campos do rawData</summary>
+       <table class="campos">${tudo}</table></details>`;
+}
+
+async function abaStaging(e) {
+  const {reg, semExport} = await navReg('staging', e.id);
+  if (semExport) return SEM_EXPORT;
+  if (!reg) return '<div class="banner">Não está na Staging — reprocesse a camada.</div>';
+  const ordem = [
+    ['titulo', 'Título'], ['autor', 'Autor'], ['contribuidores', 'Contribuidores'],
+    ['assuntos', 'Assuntos'], ['data_publicacao', 'Data de publicação'],
+    ['datas', 'Todas as datas'], ['formato', 'Formato'], ['idioma', 'Idioma'],
+    ['instituicao', 'Instituição'], ['instituicao_nome', 'Nome da instituição'],
+    ['rede', 'Rede'], ['repositorio', 'Repositório'], ['direitos', 'Direitos'],
+    ['editora', 'Editora'], ['email_repositorio', 'E-mail do repositório'],
+    ['oai', 'OAI'], ['urls', 'URLs'], ['n_caracteres_resumo', 'Caracteres do resumo'],
+  ];
+  const resumo = reg.resumo ? `<p class="secao">Resumo</p><p class="prose">${esc(reg.resumo)}</p>` : '';
+  return `<div class="banner ok">Tipado, sem limpeza: 45+ chaves do rawData viram 23 colunas.
+       Nomes ainda reais — a anonimização é papel da Processed.</div>` +
+    tabelaCampos(reg, ordem, ['id', 'resumo', 'resumos', 'titulos', 'citacao']) + resumo;
+}
+
+async function abaProcessed(e) {
+  const {reg, semExport} = await navReg('processed', e.id);
+  if (semExport) return SEM_EXPORT;
+  if (!reg) return '<div class="banner">Não está na Processed — reprocesse a camada.</div>';
+
+  if (reg.status === 'quarentena')
+    return `<div class="banner"><strong>Descartado na Normalização</strong> —
+        motivo: <span class="mono">${esc(reg.motivo)}</span>
+        ${reg.n_caracteres != null ? ` · ${fmt(reg.n_caracteres)} caracteres de resumo` : ''}.
+        O registro segue em <span class="mono">processed/_rejected/quarentena.jsonl</span>;
+        nada é apagado.</div>`;
+
+  if (reg.status === 'duplicata')
+    return `<div class="banner"><strong>Removido na Deduplicação</strong> —
+        o mesmo trabalho sobrevive no representante
+        <button id="btn-rep" class="leve" data-id="${esc(reg.representante)}">
+          ${esc(reg.representante)}</button>
+        · cluster <span class="mono">${esc(String(reg.cluster || '')).slice(0, 12)}</span>.
+        O cluster completo está em <span class="mono">processed/_dedup/duplicatas.jsonl</span>.</div>`;
+
+  const ordem = [
+    ['titulo', 'Título'], ['titulo_en', 'Título (en)'], ['autor', 'Autor'],
+    ['orientadores', 'Orientadores'], ['lattes_ids', 'Lattes'], ['orcid_ids', 'ORCID'],
+    ['ano', 'Ano'], ['nivel', 'Nível'], ['idioma', 'Idioma (detectado)'],
+    ['idioma_declarado', 'Idioma (declarado)'], ['instituicao', 'Instituição'],
+    ['instituicao_nome', 'Nome da instituição'], ['acesso', 'Acesso'],
+    ['email_repositorio', 'E-mail do repositório'], ['urls', 'URLs'],
+    ['n_caracteres', 'Caracteres'], ['n_palavras', 'Palavras'], ['oai', 'OAI'],
+  ];
+  const resumo = reg.resumo ? `<p class="secao">Resumo (normalizado)</p><p class="prose">${esc(reg.resumo)}</p>` : '';
+  const resumoEn = reg.resumo_en ? `<p class="secao">Resumo (en)</p><p class="prose">${esc(reg.resumo_en)}</p>` : '';
+  return `<div class="banner ok">Sobreviveu às 4 etapas: padronização, normalização,
+       deduplicação e anonimização. Pessoas viraram pseudônimos estáveis
+       (HMAC) — o mapa reverso fica fora desta camada.</div>` +
+    tabelaCampos(reg, ordem, ['id', 'status', 'resumo', 'resumo_en', 'assuntos']) +
+    (reg.assuntos ? tabelaCampos({assuntos: reg.assuntos}, [['assuntos', 'Assuntos']]) : '') +
+    resumo + resumoEn;
+}
+
+async function abaCurated(e) {
+  const {reg, semExport} = await navReg('curated', e.id);
+  if (semExport) return SEM_EXPORT;
+  if (!reg) {
+    const p = await navReg('processed', e.id);
+    const causa = p.reg && p.reg.status === 'quarentena'
+      ? `foi descartado na Normalização (<span class="mono">${esc(p.reg.motivo)}</span>)`
+      : p.reg && p.reg.status === 'duplicata'
+        ? 'foi removido na Deduplicação — os produtos usam o representante'
+        : 'não consta nos produtos gerados';
+    return `<div class="banner">Não aparece na Curated: ${causa}.</div>`;
+  }
+  const sft = reg.sft
+    ? Object.entries(reg.sft).map(([t, n]) => `${esc(t)} ${fmt(n)}`).join(' · ') : null;
+  const itens = [
+    ['Pré-treino', reg.pretrain
+      ? `split <strong>${esc(reg.pretrain)}</strong>`
+      : 'fora — só documentos em português entram'],
+    ['SFT', sft ? `${sft}` : 'nenhum par'],
+    ['RAG', reg.rag ? `${fmt(reg.rag)} trecho${reg.rag > 1 ? 's' : ''} no índice` : 'nenhum trecho'],
+    ['Benchmarks', reg.benchmarks ? reg.benchmarks.map(esc).join(' · ') : 'nenhum caso'],
+  ];
+  return `<div class="banner ok">Presença deste documento nos 4 produtos da Curated.</div>
+    <ul class="produtos">` +
+    itens.map(([r, v]) => `<li><span class="rotulo">${r}</span>${v}</li>`).join('') +
+    '</ul>';
+}
+
+function abrePorId(id) {
+  const alvo = S.byId.get(id);
+  if (!alvo) return;
+  const ix = S.filtrados.indexOf(alvo);
+  if (ix >= 0) return abre(ix);
+  $('#q').value = id;
+  aplicar();
+  if (S.filtrados.length) abre(0);
+}
+
+async function carregaFT(id) {
+  const zona = $('#ft-zona');
+  zona.innerHTML = '<p class="ft-meta">carregando…</p>';
+  let d;
+  try { d = await gunzipJSON(S.ft.get(id)); }
+  catch (err) { zona.innerHTML = `<p class="ft-meta">falhou: ${esc(err)}</p>`; return; }
+  const texto = d.texto || '';
+  const CORTE = 8000;
+  zona.innerHTML =
+    `<p class="ft-meta">${fmt(d.n_paginas || 0)} páginas · ${fmt(d.n_caracteres || texto.length)}
+      caracteres · <a href="${esc(d.url_pdf || '')}" target="_blank" rel="noopener">PDF de origem</a>
+      · sha256 ${esc(String(d.sha256_pdf || '').slice(0, 12))}…</p>
+     <div class="prose" id="ft-texto">${esc(texto.slice(0, CORTE))}</div>` +
+    (texto.length > CORTE ? '<button id="btn-ft-tudo" class="leve" style="margin-top:.6rem">mostrar tudo</button>' : '');
+  const btn = $('#btn-ft-tudo');
+  if (btn) btn.onclick = () => { $('#ft-texto').textContent = texto; btn.remove(); };
+}
+
+// ---- entrada da pasta ----
+const FSA = 'showDirectoryPicker' in window;
+
+function kv(modo, fn) {
+  return new Promise((ok, err) => {
+    const req = indexedDB.open('navegador', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onerror = () => err(req.error);
+    req.onsuccess = () => {
+      const tx = req.result.transaction('kv', modo);
+      const r = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => ok(r && r.result);
+      tx.onerror = () => err(tx.error);
+    };
+  });
+}
+const guardaHandle = h => kv('readwrite', st => st.put(h, 'dir')).catch(() => {});
+const leHandle = () => kv('readonly', st => st.get('dir')).catch(() => null);
+
+async function varreHandle(dir, base, out) {
+  for await (const h of dir.values()) {
+    if (h.kind === 'file') {
+      if (h.name.endsWith('.json.gz'))
+        out.push({path: base + h.name, file: await h.getFile()});
+    } else if (h.kind === 'directory') {
+      await varreHandle(h, base + h.name + '/', out);
+    }
+  }
+  return out;
+}
+
+async function abrePorHandle(handle) {
+  try {
+    if (handle.queryPermission &&
+        await handle.queryPermission({mode: 'read'}) !== 'granted' &&
+        await handle.requestPermission({mode: 'read'}) !== 'granted') return;
+    classifica(await varreHandle(handle, '', []));
+    indexar();
+  } catch (e) { aviso('Não consegui reler a pasta: ' + e); }
+}
+
+if (FSA) leHandle().then(h => {
+  if (!h) return;
+  const btn = $('#btn-reabrir');
+  btn.textContent = `Reabrir “${h.name}” — a pasta da última vez`;
+  btn.hidden = false;
+  btn.onclick = () => abrePorHandle(h);
+});
+
+$('#btn-pasta').onclick = () => $('#inp-pasta').click();
+
+if (FSA) {
+  const btn = $('#btn-fsa');
+  btn.hidden = false;
+  btn.onclick = async () => {
+    try {
+      const h = await window.showDirectoryPicker();
+      guardaHandle(h);
+      abrePorHandle(h);
+    } catch (e) { /* cancelado */ }
+  };
+}
+$('#inp-pasta').addEventListener('change', ev => {
+  classifica([...ev.target.files].map(f => ({path: f.webkitRelativePath || f.name, file: f})));
+  indexar();
+});
+const drop = $('#drop');
+drop.addEventListener('dragover', ev => { ev.preventDefault(); drop.classList.add('arrasto'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('arrasto'));
+drop.addEventListener('drop', async ev => {
+  ev.preventDefault(); drop.classList.remove('arrasto');
+  const entries = [...ev.dataTransfer.items]
+    .map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  classifica(await varreEntries(entries));
+  indexar();
+});
+
+// ---- filtros ----
+let deb;
+$('#q').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(aplicar, 150); });
+for (const id of ['f-ano', 'f-inst', 'f-niv', 'f-tema', 'f-ord'])
+  $('#' + id).addEventListener('change', aplicar);
+$('#btn-limpar').onclick = () => {
+  $('#q').value = '';
+  for (const id of ['f-ano', 'f-inst', 'f-niv', 'f-tema']) $('#' + id).value = '';
+  aplicar();
+};
+
+// ---- paginação ----
+$('#pg-ant').onclick = () => { S.pag--; renderLista(); renderConta(); };
+$('#pg-prox').onclick = () => { S.pag++; renderLista(); renderConta(); };
+$('#lista').addEventListener('click', ev => {
+  const li = ev.target.closest('li[data-i]');
+  if (li) abre(+li.dataset.i);
+});
+
+// ---- teclado ----
+document.addEventListener('keydown', ev => {
+  const emCampo = /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName);
+  if (ev.key === 'Escape') { if (emCampo) ev.target.blur(); return; }
+  if (emCampo) return;
+  if (ev.key === '/') { ev.preventDefault(); $('#q').focus(); return; }
+  if ($('#app').hidden) return;
+  if (ev.key >= '1' && ev.key <= '4' && S.doc) { trocaAba(ABAS[+ev.key - 1][0]); return; }
+  if (ev.key === 'ArrowDown' || ev.key === 'j') { ev.preventDefault(); abre(Math.min(S.sel + 1, S.filtrados.length - 1)); }
+  else if (ev.key === 'ArrowUp' || ev.key === 'k') { ev.preventDefault(); abre(Math.max(S.sel - 1, 0)); }
+  else if (ev.key === 'ArrowRight' && !$('#pg-prox').disabled) { S.pag++; renderLista(); renderConta(); }
+  else if (ev.key === 'ArrowLeft' && !$('#pg-ant').disabled) { S.pag--; renderLista(); renderConta(); }
+});
+</script>
+</body>
+</html>

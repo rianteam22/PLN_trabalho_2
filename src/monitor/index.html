@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline BDTD · Economia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ctext y=%2714%27 font-size=%2714%27%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0e1117; --card:#161b22; --card2:#1c2129; --line:#2a3038;
+    --fg:#e6edf3; --dim:#8b949e; --faint:#6e7681;
+    --ok:#3fb950; --warn:#d29922; --err:#f85149; --info:#58a6ff; --accent:#bc8cff;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f8fa; --card:#fff; --card2:#f0f3f6; --line:#d8dee4;
+           --fg:#1f2328; --dim:#59636e; --faint:#818b98; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif}
+  code,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace}
+  .wrap{max-width:1240px;margin:0 auto;padding:20px 18px 60px}
+
+  header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  h1{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}
+  .sub{color:var(--dim);font-size:13px}
+  .pulse{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  .dot.live{animation:blink 1.6s ease-in-out infinite}
+  .dot.off{background:var(--err);animation:none}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* trilha das camadas */
+  .trilha{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 24px}
+  .etapa{background:var(--card);border:1px solid var(--line);border-radius:10px;
+         padding:12px 13px;position:relative;cursor:pointer;transition:.15s}
+  .etapa:hover{border-color:var(--info)}
+  .etapa.ativa{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .etapa h3{margin:0 0 3px;font-size:13px;font-weight:650;display:flex;
+            align-items:center;gap:6px}
+  .etapa .n{font-size:22px;font-weight:660;letter-spacing:-.02em;line-height:1.15}
+  .etapa .u{color:var(--dim);font-size:11.5px}
+  .selo{font-size:10px;padding:1px 6px;border-radius:20px;font-weight:600;
+        text-transform:uppercase;letter-spacing:.04em}
+  .selo.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+  .selo.andando{background:color-mix(in srgb,var(--info) 18%,transparent);color:var(--info)}
+  .selo.vazio{background:color-mix(in srgb,var(--faint) 20%,transparent);color:var(--faint)}
+  .selo.alerta{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+        padding:16px 18px;margin-bottom:14px}
+  .card h2{margin:0 0 2px;font-size:15px;font-weight:650}
+  .card .desc{color:var(--dim);font-size:12.5px;margin-bottom:14px}
+
+  .grade{display:grid;gap:12px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:820px){.g2,.g3,.trilha{grid-template-columns:1fr}}
+
+  .kpi{background:var(--card2);border-radius:8px;padding:10px 12px}
+  .kpi .rot{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  .kpi .val{font-size:19px;font-weight:650;letter-spacing:-.01em;margin-top:2px}
+  .kpi .obs{color:var(--faint);font-size:11.5px}
+  .val.ok{color:var(--ok)} .val.err{color:var(--err)} .val.warn{color:var(--warn)}
+
+  .barra{height:7px;background:var(--card2);border-radius:20px;overflow:hidden;margin-top:6px}
+  .barra > i{display:block;height:100%;background:var(--info);border-radius:20px;
+             transition:width .4s ease}
+  .barra > i.done{background:var(--ok)}
+  .linha-prog{margin-bottom:13px}
+  .linha-prog .top{display:flex;justify-content:space-between;align-items:baseline;
+                   font-size:12.5px;gap:10px}
+  .linha-prog .top b{font-weight:600}
+  .linha-prog .top span{color:var(--dim);font-size:11.5px}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;color:var(--dim);font-weight:600;font-size:11px;
+     text-transform:uppercase;letter-spacing:.04em;padding:0 8px 6px 0}
+  td{padding:4px 8px 4px 0;border-top:1px solid var(--line)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+  .hbar{background:var(--card2);border-radius:3px;height:14px;position:relative;min-width:4px}
+  .hbar>i{display:block;height:100%;background:var(--info);border-radius:3px;opacity:.75}
+
+  .log{background:#0a0d12;color:#c9d1d9;border-radius:8px;padding:10px 12px;
+       font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.6;
+       max-height:230px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  .log .w{color:var(--warn)} .log .e{color:var(--err)} .log .i{color:var(--faint)}
+
+  .aviso{border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);
+         padding:9px 12px;border-radius:0 6px 6px 0;font-size:12.5px;margin-bottom:12px}
+  .aviso.erro{border-color:var(--err);background:color-mix(in srgb,var(--err) 8%,transparent)}
+  .aviso.bom{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}
+  .vazio{color:var(--faint);text-align:center;padding:26px 16px;font-size:13px}
+  .vazio b{color:var(--dim);display:block;margin-bottom:5px;font-size:13.5px}
+  .oculto{display:none}
+  .funil{display:flex;flex-direction:column;gap:8px}
+  .passo{background:var(--card2);border-radius:8px;padding:10px 12px}
+  .passo .cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .passo .nome{font-weight:620;font-size:13px}
+  .passo .fluxo{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+  .passo .desc{color:var(--faint);font-size:11.5px;margin-top:2px}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .tag{font-size:11px;background:var(--card);border:1px solid var(--line);
+       border-radius:20px;padding:1px 8px;color:var(--dim)}
+  .tag b{color:var(--fg);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Pipeline BDTD</h1>
+    <span class="sub">Teses e dissertações · tema <b>Economia</b> · Raw → Staging → Processed → Curated</span>
+    <span class="pulse"><span class="dot live" id="dot"></span><span id="clock">conectando…</span></span>
+  </header>
+
+  <div class="trilha" id="trilha"></div>
+  <div id="painel"></div>
+
+</div>
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+const fmt = n => n==null ? "—" : n.toLocaleString("pt-BR");
+const pct = (a,b) => b ? Math.min(100, a/b*100) : 0;
+
+let estado = null, aba = "raw";
+
+/* ---------- trilha das quatro camadas ---------- */
+function trilha(d){
+  const camadas = [
+    {id:"raw",      nome:"Raw",       n:d.raw.distribuicoes?.ids_unicos ?? 0, u:"ids listados na busca"},
+    {id:"staging",  nome:"Staging",   n:d.staging.linhas ?? 0,               u:"linhas tipadas"},
+    {id:"processed",nome:"Processed", n:d.processed.saida ?? 0,              u:"documentos tratados"},
+    {id:"curated",  nome:"Curated",   n:d.curated.total_itens ?? 0,          u:"itens publicados"},
+  ];
+  return camadas.map(c=>{
+    const s = situacao(d[c.id], c.id, d);
+    return `<div class="etapa ${aba===c.id?'ativa':''}" data-aba="${c.id}">
+      <h3>${c.nome} <span class="selo ${s.cls}">${s.txt}</span></h3>
+      <div class="n">${fmt(c.n)}</div>
+      <div class="u">${c.u}</div>
+    </div>`;
+  }).join("");
+}
+
+function situacao(camada, id, d){
+  if(id==="raw"){
+    const e = d.raw.etapas || [];
+    const incompleto = e.some(x=>!x.opcional && x.total && x.feito < x.total);
+    if(!d.raw.existe) return {cls:"vazio", txt:"não iniciada"};
+    if(d.raw.plano?.registros_perdidos) return {cls:"alerta", txt:"com perdas"};
+    return incompleto ? {cls:"andando", txt:"em coleta"} : {cls:"ok", txt:"completa"};
+  }
+  return camada.existe ? {cls:"ok", txt:"construída"} : {cls:"vazio", txt:"não construída"};
+}
+
+/* ---------- camada Raw ---------- */
+function painelRaw(r){
+  if(!r.existe) return vazio("Camada Raw","Rode <code>python -m src.crawler.harvest --lookfor economia</code> para iniciar a coleta.");
+  const p = r.plano, dist = r.distribuicoes || {};
+  const perdidos = p.registros_perdidos ?? 0;
+
+  const auditoria = perdidos === 0 && p.soma_particoes
+    ? `<div class="aviso bom"><b>Cobertura verificada.</b> As ${fmt(p.n_particoes)} partições somam
+       <b>${fmt(p.soma_particoes)}</b> registros, exatamente o total declarado pela API.
+       Nenhum registro fora de alcance.</div>`
+    : `<div class="aviso erro"><b>${fmt(perdidos)} registros inalcançáveis</b> em
+       ${fmt(p.truncadas)} partições truncadas. A soma das partições
+       (${fmt(p.soma_particoes)}) não fecha com o total declarado (${fmt(p.total_declarado)}).</div>`;
+
+  const progresso = (r.etapas||[]).map(e=>{
+    const p100 = pct(e.feito, e.total), pronto = e.total && e.feito >= e.total;
+    const ritmo = r.ritmo_por_min || {};
+    const chave = e.nome.startsWith("Busca") ? "search_page"
+                : e.nome.startsWith("Registros") ? "record_batch" : null;
+    const rt = chave && ritmo[chave] ? ` · ${ritmo[chave]}/min` : "";
+    const falta = chave && ritmo[chave] && e.total>e.feito
+      ? ` · ~${Math.ceil((e.total-e.feito)/ritmo[chave])} min restantes` : "";
+    return `<div class="linha-prog">
+      <div class="top"><b>${e.nome}</b><span>${e.detalhe}${rt}${falta}</span></div>
+      <div class="barra"><i class="${pronto?'done':''}" style="width:${p100}%"></i></div>
+    </div>`;
+  }).join("");
+
+  const kpis = `<div class="grade g3">
+    ${kpi("Registros únicos", fmt(dist.ids_unicos), `${fmt(dist.duplicatas)} duplicatas removidas`)}
+    ${kpi("Partições", fmt(p.n_particoes), `teto de 1.000 registros por consulta`)}
+    ${kpi("Em disco", r.tamanho, `${fmt(r.n_arquivos)} arquivos`)}
+  </div>`;
+
+  return card("Camada Raw", "Resposta crua da API, imutável. Reprocessar nunca exige recoletar.",
+    auditoria + kpis + `<div style="height:14px"></div>` + progresso)
+    + (dist.por_ano?.length ? card("Distribuição do corpus",
+        "Calculado sobre os metadados já coletados.",
+        `<div class="grade g2">
+           <div>${histograma(dist.por_ano, "Registros por ano (1900–2030)")}
+             ${dist.n_anos_invalidos ? `<div class="aviso" style="margin-top:10px">
+               <b>${fmt(dist.n_anos_invalidos)} registros com data implausível</b>, fora do
+               histograma: ${dist.anos_invalidos.map(([a,n])=>`<code>${esc(a)}</code>×${fmt(n)}`)
+                 .slice(0,8).join(", ")}. Erro de catalogação na origem — a camada
+               Processed decide entre corrigir e quarentenar.</div>` : ""}</div>
+           <div>${barras(dist.por_instituicao, "Maiores instituições",
+                  `${fmt(dist.n_instituicoes)} instituições distintas`)}</div>
+         </div>
+         <div class="grade g2" style="margin-top:14px">
+           <div>${barras(dist.por_formato, "Por formato")}</div>
+           <div>${barras(dist.por_idioma, "Por idioma")}</div>
+         </div>`) : "")
+    + (r.falhas?.length ? card("Falhas registradas",
+        "Unidades marcadas no checkpoint; voltam para a fila na próxima execução.",
+        `<table><thead><tr><th>Tipo</th><th>Chave</th><th>Erro</th></tr></thead><tbody>` +
+        r.falhas.map(f=>`<tr><td>${f.kind}</td><td class="mono">${f.key.slice(0,22)}</td>
+          <td class="mono" style="color:var(--err)">${esc(f.erro).slice(0,90)}</td></tr>`).join("") +
+        `</tbody></table>`) : "")
+    + card("Log da coleta", "Últimas linhas de <code>data/raw/_manifest/harvest.log</code>.",
+        `<div class="log">${(r.log||[]).map(l=>{
+           const c = /ERROR|Traceback/.test(l) ? "e" : /WARNING/.test(l) ? "w" : "i";
+           return `<span class="${c}">${esc(l)}</span>`;
+         }).join("\n") || "<span class='i'>sem log ainda</span>"}</div>`);
+}
+
+/* ---------- camadas publicadas ---------- */
+function painelCamada(c, id){
+  if(!c.existe) return vazio(`Camada ${c.titulo}`, planejado(id));
+
+  let corpo = "";
+  if(c.etapas?.length){
+    corpo += `<div class="funil">` + c.etapas.map(e=>{
+      const desc = Object.entries(e.descartes||{});
+      const det  = Object.entries(e.detalhes||{});
+      return `<div class="passo">
+        <div class="cab"><span class="nome">${e.nome}</span>
+          <span class="fluxo">${fmt(e.entrada)} → <b>${fmt(e.saida)}</b>
+          ${e.removidos ? `<span style="color:var(--err)">(−${fmt(e.removidos)})</span>` : ""}
+          · ${e.segundos}s</span></div>
+        ${e.descricao ? `<div class="desc">${esc(e.descricao)}</div>` : ""}
+        ${(desc.length||det.length) ? `<div class="tags">` +
+           desc.map(([k,v])=>`<span class="tag" style="border-color:var(--err)">${esc(k)}: <b>${fmt(v)}</b></span>`).join("") +
+           det.map(([k,v])=>`<span class="tag">${esc(k)}: <b>${typeof v==="number"?fmt(v):esc(String(v))}</b></span>`).join("") +
+         `</div>` : ""}
+      </div>`;
+    }).join("") + `</div>`;
+  }
+  if(c.kpis){
+    corpo = `<div class="grade g3">` +
+      Object.entries(c.kpis).map(([k,v])=>kpi(k, typeof v==="number"?fmt(v):esc(String(v)),"")).join("") +
+      `</div><div style="height:14px"></div>` + corpo;
+  }
+  if(c.colunas?.length){
+    corpo += `<h2 style="font-size:13px;margin:18px 0 8px">Esquema</h2>
+      <table><thead><tr><th>Coluna</th><th>Tipo</th><th class="num">Preenchida</th>
+      <th class="num">Distintos</th></tr></thead><tbody>` +
+      c.colunas.map(col=>`<tr><td class="mono">${esc(col.nome)}</td>
+        <td style="color:var(--dim)">${esc(col.tipo)}</td>
+        <td class="num">${col.preenchida_pct!=null?col.preenchida_pct.toFixed(1)+"%":"—"}</td>
+        <td class="num">${col.distintos!=null?fmt(col.distintos):"—"}</td></tr>`).join("") +
+      `</tbody></table>`;
+  }
+  if(c.produtos?.length){
+    corpo += `<div class="grade g2" style="margin-top:6px">` + c.produtos.map(p=>
+      `<div class="kpi"><div class="rot">${esc(p.nome)}</div>
+        <div class="val">${fmt(p.itens)} <span style="font-size:12px;color:var(--dim)">${esc(p.unidade||"itens")}</span></div>
+        <div class="obs">${esc(p.detalhe||"")}</div></div>`).join("") + `</div>`;
+  }
+  if(c.amostra?.length){
+    corpo += `<h2 style="font-size:13px;margin:18px 0 8px">Amostra</h2>
+      <div class="log" style="max-height:280px">${c.amostra.map(a=>esc(a)).join("\n\n")}</div>`;
+  }
+  return card(`Camada ${c.titulo}`, c.descricao || "",
+    `<div class="grade g3" style="margin-bottom:14px">
+       ${kpi("Em disco", c.tamanho, `${fmt(c.n_arquivos)} arquivos`)}
+       ${kpi("Atualizada", (c.atualizado_em||"").replace("T"," ").replace("+00:00"," UTC"), "")}
+       ${kpi("Registros", fmt(c.saida ?? c.linhas ?? c.total_itens), "")}
+     </div>` + corpo);
+}
+
+function planejado(id){
+  const m = {
+    staging: "Parse do Dublin Core para tabela tipada, uma linha por documento. Rode <code>python -m src.staging.build</code>.",
+    processed: "Padronização, normalização, deduplicação e anonimização. Rode <code>python -m src.processed.pipeline</code>.",
+    curated: "Pré-treino continuado, fine-tuning, RAG e benchmarks. Rode <code>python -m src.curated.build</code>.",
+  };
+  return m[id] || "";
+}
+
+/* ---------- componentes ---------- */
+const esc = s => String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const card = (t,d,c) => `<div class="card"><h2>${t}</h2>${d?`<div class="desc">${d}</div>`:""}${c}</div>`;
+const kpi = (r,v,o) => `<div class="kpi"><div class="rot">${r}</div><div class="val">${v}</div>${o?`<div class="obs">${o}</div>`:""}</div>`;
+const vazio = (t,m) => card(t,"", `<div class="vazio"><b>Ainda não construída</b>${m}</div>`);
+
+function histograma(pares, titulo){
+  if(!pares.length) return "";
+  const max = Math.max(...pares.map(p=>p[1]));
+  const w = 100/pares.length;
+  return `<div class="rot" style="color:var(--dim);font-size:11px;text-transform:uppercase;
+          letter-spacing:.05em;margin-bottom:8px">${titulo}</div>
+    <svg viewBox="0 0 100 34" preserveAspectRatio="none" style="width:100%;height:110px">
+      ${pares.map((p,i)=>{
+        const h = p[1]/max*30;
+        return `<rect x="${i*w+w*.12}" y="${32-h}" width="${w*.76}" height="${h}"
+                fill="var(--info)" opacity=".8"><title>${p[0]}: ${fmt(p[1])}</title></rect>`;
+      }).join("")}
+    </svg>
+    <div style="display:flex;justify-content:space-between;color:var(--faint);font-size:10.5px">
+      <span>${pares[0][0]}</span><span>${pares[pares.length-1][0]}</span></div>`;
+}
+
+function barras(pares, titulo, obs){
+  if(!pares?.length) return "";
+  const max = Math.max(...pares.map(p=>p[1]));
+  return `<div class="rot" style="color:var(--dim);font-size:11px;text-transform:uppercase;
+          letter-spacing:.05em;margin-bottom:6px">${titulo}</div>
+    ${obs?`<div style="color:var(--faint);font-size:11.5px;margin-bottom:6px">${obs}</div>`:""}
+    <table>${pares.map(([k,v])=>`<tr>
+      <td style="width:34%" class="mono">${esc(k)}</td>
+      <td><div class="hbar"><i style="width:${v/max*100}%"></i></div></td>
+      <td class="num" style="width:16%">${fmt(v)}</td></tr>`).join("")}</table>`;
+}
+
+/* ---------- render ---------- */
+function render(d){
+  estado = d;
+  $("#trilha").innerHTML = trilha(d);
+  $("#trilha").querySelectorAll(".etapa").forEach(el=>
+    el.onclick = ()=>{ aba = el.dataset.aba; render(estado); });
+  $("#painel").innerHTML = aba==="raw" ? painelRaw(d.raw) : painelCamada(d[aba], aba);
+  $("#clock").textContent = "atualizado " + d.agora;
+}
+
+/* ---------- conexão ---------- */
+let es;
+function conectar(){
+  es = new EventSource("/api/eventos");
+  es.onmessage = ev => { $("#dot").className="dot live"; render(JSON.parse(ev.data)); };
+  es.onerror = () => {
+    $("#dot").className="dot off"; $("#clock").textContent="reconectando…";
+    es.close(); setTimeout(conectar, 3000);
+  };
+}
+fetch("/api/status").then(r=>r.json()).then(render).catch(()=>{});
+conectar();
+</script>
+</body>
+</html>
