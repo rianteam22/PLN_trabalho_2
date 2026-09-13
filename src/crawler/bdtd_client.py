@@ -160,7 +160,7 @@ class BDTDClient:
             if self.request_budget is not None and self.n_requests >= self.request_budget:
                 raise BDTDOrcamentoEsgotado(
                     f"orcamento de {self.request_budget} requisicoes atingido nesta "
-                    f"execucao. Pare, espere e retome — o checkpoint continua de onde "
+                    f"execucao. Pare, espere e retome; o checkpoint continua de onde "
                     f"parou. Este limite existe porque uma coleta anterior fez ~4.300 "
                     f"requisicoes em 36 minutos a 2 req/s e teve o IP bloqueado "
                     f"no firewall."
@@ -178,7 +178,7 @@ class BDTDClient:
                     raise BDTDBlocked(
                         f"{self._n_conn_fail} falhas de conexao seguidas com "
                         f"{self.base_url}. O servidor provavelmente bloqueou este IP. "
-                        f"Confirme com: curl -m 15 https://bdtd.ibict.br/vufind/ — se "
+                        f"Confirme com: curl -m 15 https://bdtd.ibict.br/vufind/. Se "
                         f"expirar enquanto https://www.ibict.br/ responde, e firewall. "
                         f"Espere algumas horas e retome com --rps menor; nada do que "
                         f"ja foi coletado se perde."
@@ -199,7 +199,7 @@ class BDTDClient:
                             f"HTTP 403 repetido em {url} com URL de {comprimento} "
                             f"chars. A BDTD recusa URLs longas: medido em 09/09, "
                             f"641 chars passam e 688 nao. Reduza o tamanho do lote "
-                            f"em vez de repetir — repetir 403 leva a bloqueio de IP."
+                            f"em vez de repetir: repetir 403 leva a bloqueio de IP."
                         ) from last_exc
                 if retry_after := resp.headers.get("Retry-After"):
                     try:
@@ -210,14 +210,14 @@ class BDTDClient:
                 if resp.status_code == 429:
                     self._n_429 += 1
                     log.warning(
-                        "HTTP 429 (#%d) — pausando %ds. Atencao: na BDTD o 429 costuma "
+                        "HTTP 429 (#%d), pausando %ds. Atencao: na BDTD o 429 costuma "
                         "significar consulta recusada (mais de %d filter[]), nao excesso "
                         "de velocidade; confira os filtros antes de culpar o ritmo.",
                         self._n_429, BLOCK_COOLDOWN, MAX_FILTERS)
                     time.sleep(BLOCK_COOLDOWN)
                     self._limiter.slow_down(factor=1.15)
                     if self._n_429 % 3 == 0:
-                        log.warning("terceiro 429 seguido — recriando a sessao")
+                        log.warning("terceiro 429 seguido, recriando a sessao")
                         self._reset_session()
                 continue
 

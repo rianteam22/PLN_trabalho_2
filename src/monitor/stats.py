@@ -210,7 +210,7 @@ def raw_stats() -> dict[str, Any]:
     if lotes_ok:
         etapas.append({
             "nome": "Dublin Core (/record)", "feito": lotes_ok, "total": lotes_ok,
-            "detalhe": f"{lotes_ok} lotes de 50 — caminho encerrado quando a BDTD "
+            "detalhe": f"{lotes_ok} lotes de 50; caminho encerrado quando a BDTD "
                        f"passou a recusar URLs longas",
         })
 
@@ -222,7 +222,7 @@ def raw_stats() -> dict[str, Any]:
         etapas.append({
             "nome": "Texto integral (PDF)", "feito": obtidos, "total": tentados,
             "opcional": True,
-            "detalhe": f"{obtidos} com texto de {tentados} tentados — "
+            "detalhe": f"{obtidos} com texto de {tentados} tentados: "
                        + " · ".join(f"{k} {v}" for k, v in sorted(ft.items(),
                                                                   key=lambda kv: -kv[1])
                                     if k != "ok"),

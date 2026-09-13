@@ -81,7 +81,7 @@ class FakeClient:
 
     @classmethod
     def _expr_matches(cls, doc: Doc, expr: str) -> bool:
-        """Avalia ``(a AND b AND c)`` — a forma que a API aceita num filtro só."""
+        """Avalia ``(a AND b AND c)``, a forma que a API aceita num filtro só."""
         return cls._compile(expr)(doc)
 
     def _select(self, filters) -> list[Doc]:
@@ -138,7 +138,7 @@ def _check(docs: list[Doc], label: str) -> None:
     assert report["soma_particoes"] >= len(docs)
 
     print(f"  {label}: {len(partitions)} particoes, {report['n_paginas']} paginas, "
-          f"{client.n_requests} requisicoes de planejamento — cobertura total")
+          f"{client.n_requests} requisicoes de planejamento: cobertura total")
 
 
 def test_cobertura_corpus_realista():
@@ -189,7 +189,7 @@ def test_respeita_teto_de_filtros():
 
 
 def test_particoes_pequenas_nao_sao_divididas():
-    """Base pequena deve virar poucas partições — sem subdivisão inútil."""
+    """Base pequena deve virar poucas partições, sem subdivisão inútil."""
     docs = make_corpus(n=3_000, seed=1)
     client = FakeClient(docs)
     partitions, _ = plan_partitions(client, "economia")

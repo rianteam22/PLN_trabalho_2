@@ -50,13 +50,13 @@ class Anonimizador:
             return arquivo.read_text(encoding="utf-8").strip().encode()
         chave = secrets.token_hex(32)
         arquivo.write_text(chave, encoding="utf-8")
-        log.warning("chave de pseudonimizacao gerada em %s — nao versione este arquivo",
+        log.warning("chave de pseudonimizacao gerada em %s; nao versione este arquivo",
                     arquivo)
         return chave.encode()
 
 
     def rotulo(self, tipo: str, valor: str) -> str:
-        """``[ORIENTADOR_2b9c]`` — estável para o mesmo valor e a mesma chave."""
+        """``[ORIENTADOR_2b9c]``: estável para o mesmo valor e a mesma chave."""
         canon = self._canoniza(valor)
         cache = f"{tipo}\x00{canon}"
         if (pronto := self._mapa.get(cache)) is not None:

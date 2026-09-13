@@ -65,7 +65,7 @@ def main() -> int:
         bench += [{"benchmark": arq.stem, **d} for d in primeiras(arq, 3)]
     jsonl(DESTINO / "curated_benchmarks.jsonl", bench)
 
-    # os stats.json de cada camada — a linhagem completa
+    # os stats.json de cada camada: a linhagem completa
     stats = DESTINO / "stats"
     stats.mkdir(parents=True, exist_ok=True)
     for camada in ("staging", "processed", "curated"):
@@ -77,7 +77,7 @@ def main() -> int:
                                          encoding="utf-8")
 
     total = sum(f.stat().st_size for f in DESTINO.rglob("*") if f.is_file())
-    print(f"amostras em {DESTINO} — {total/1e6:.1f} MB")
+    print(f"amostras em {DESTINO} ({total/1e6:.1f} MB)")
     return 0
 
 

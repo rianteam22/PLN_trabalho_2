@@ -225,7 +225,7 @@ def _estatisticas(tabela: pa.Table, segundos: float, n_lidos: int) -> dict[str, 
 
     return {
         "descricao": "Dublin Core de ~166 repositórios convertido em tabela tipada. "
-                     "Sem limpeza, sem deduplicação — só resolução de forma.",
+                     "Sem limpeza, sem deduplicação, só resolução de forma.",
         "linhas": total,
         "registros_lidos": n_lidos,
         "segundos": round(segundos, 1),

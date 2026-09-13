@@ -121,7 +121,7 @@
 </div>
 <script>
 const $ = (s,r=document)=>r.querySelector(s);
-const fmt = n => n==null ? "—" : n.toLocaleString("pt-BR");
+const fmt = n => n==null ? "-" : n.toLocaleString("pt-BR");
 const pct = (a,b) => b ? Math.min(100, a/b*100) : 0;
 
 let estado = null, aba = "raw";
@@ -193,7 +193,7 @@ function painelRaw(r){
     + (dist.por_ano?.length ? card("Distribuição do corpus",
         "Calculado sobre os metadados já coletados.",
         `<div class="grade g2">
-           <div>${histograma(dist.por_ano, "Registros por ano (1900–2030)")}
+           <div>${histograma(dist.por_ano, "Registros por ano (1900 a 2030)")}
              ${dist.n_anos_invalidos ? `<div class="aviso" style="margin-top:10px">
                <b>${fmt(dist.n_anos_invalidos)} registros com data implausível</b>, fora do
                histograma: ${dist.anos_invalidos.map(([a,n])=>`<code>${esc(a)}</code>×${fmt(n)}`)
@@ -252,8 +252,8 @@ function painelCamada(c, id){
       <th class="num">Distintos</th></tr></thead><tbody>` +
       c.colunas.map(col=>`<tr><td class="mono">${esc(col.nome)}</td>
         <td style="color:var(--dim)">${esc(col.tipo)}</td>
-        <td class="num">${col.preenchida_pct!=null?col.preenchida_pct.toFixed(1)+"%":"—"}</td>
-        <td class="num">${col.distintos!=null?fmt(col.distintos):"—"}</td></tr>`).join("") +
+        <td class="num">${col.preenchida_pct!=null?col.preenchida_pct.toFixed(1)+"%":"-"}</td>
+        <td class="num">${col.distintos!=null?fmt(col.distintos):"-"}</td></tr>`).join("") +
       `</tbody></table>`;
   }
   if(c.produtos?.length){

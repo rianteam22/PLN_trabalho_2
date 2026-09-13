@@ -52,7 +52,7 @@ def main() -> int:
                 exemplos_nenhum.append((d["id"], (d["titulo"] or "")[:70]))
 
     total = len(docs)
-    print(f"{total:,} documentos na Staging — onde 'econom*' aparece "
+    print(f"{total:,} documentos na Staging. Onde 'econom*' aparece "
           f"(nivel mais forte por documento):\n".replace(",", "."))
     acumulado = 0
     for nome in list(contagem):

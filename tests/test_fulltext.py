@@ -48,7 +48,7 @@ def test_meta_do_scholar_vence():
 
 
 def test_ficha_catalografica_nao_e_escolhida():
-    """Sem a meta tag, dois bitstreams competem — o ruído tem de perder."""
+    """Sem a meta tag, dois bitstreams competem; o ruído tem de perder."""
     c = resolvers.melhor(SEM_META, "https://ri.exemplo.br/handle/123")
     assert c is not None, "deveria achar algum bitstream"
     assert "dissertacao" in c.url, f"escolheu o arquivo errado: {c.url}"
@@ -66,7 +66,7 @@ def test_href_relativo_resolve_contra_url_final():
 
 
 def test_spa_e_reconhecida_como_spa():
-    """Casca de Angular não é 'sem PDF' — é 'HTML não serve aqui'."""
+    """Casca de Angular não é 'sem PDF'; é 'HTML não serve aqui'."""
     assert resolvers.melhor(SPA, "https://ri.exemplo.br/entities/1") is None
     assert resolvers.parece_spa(SPA)
     assert not resolvers.parece_spa(NADA)

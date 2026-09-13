@@ -118,7 +118,7 @@ class _Planner:
         if part.truncated:
             self.truncated.append(part)
             log.error(
-                "PARTICAO IRREDUTIVEL: %d registros em %s — acima do teto de %d. "
+                "PARTICAO IRREDUTIVEL: %d registros em %s, acima do teto de %d. "
                 "Apenas os primeiros %d serao coletados.",
                 count, part.filter_expr, MAX_RECORDS_PER_QUERY, MAX_RECORDS_PER_QUERY,
             )

@@ -86,7 +86,7 @@ class Checkpoint:
         return [k for k in keys if k not in done]
 
     def summary(self, kind: str | None = None) -> dict[str, Counter]:
-        """Contagem por ``kind`` e ``status`` — a matéria-prima do relatório."""
+        """Contagem por ``kind`` e ``status``: a matéria-prima do relatório."""
         sql = "SELECT kind, status, COUNT(*) FROM progress"
         params: list[Any] = []
         if kind:
@@ -100,7 +100,7 @@ class Checkpoint:
         return out
 
     def failures(self, kind: str, limit: int = 50) -> list[tuple[str, dict]]:
-        """Unidades que falharam, com o motivo — para diagnosticar resolvers."""
+        """Unidades que falharam, com o motivo, para diagnosticar resolvers."""
         with self._cursor() as cur:
             rows = cur.execute(
                 "SELECT key, info FROM progress WHERE kind = ? AND status = 'falhou' "
