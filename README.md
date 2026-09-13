@@ -15,7 +15,8 @@ fine-tuning, RAG e benchmarks de avaliação.
 | Raw | 153.478 registros | cobertura auditada, zero ids faltando; 98,0% com resumo |
 | Staging | 153.478 linhas | 45+ chaves de Dublin Core viram 23 colunas tipadas |
 | Processed | 118.288 documentos | 77,1% retidos; PII residual zero em 400 amostrados |
-| Curated | 740.886 itens | pré-treino, SFT, RAG e benchmarks |
+| Texto integral | 5.531 teses completas | 1,57 bilhão de caracteres; corpo pseudonimizado |
+| Curated | 1,3 milhão de itens | derivada exclusivamente do texto integral |
 
 Pipeline da camada Processed:
 
@@ -26,13 +27,18 @@ Deduplicação   121.310 → 118.288   −3.022 em 2.977 clusters (3 níveis)
 Anonimização   118.288 → 118.288   252.260 entidades → pseudônimos HMAC
 ```
 
-Produtos da Curated:
+Produtos da Curated, todos derivados do corpo das teses (o resumo aparece só
+como alvo supervisionado da tarefa de resumir):
 
-* Pré-treino: 73.583 documentos em português, ~37M tokens, splits temporais
-* Fine-tuning: 386.832 pares em 5 tarefas
-* RAG: 253.034 trechos e índice BM25 com 292.648 termos
-* Benchmarks: 27.437 casos com split temporal (teste ≥ 2024). Baselines
-  medidas: BM25 recall@10 63,2%; classe majoritária 69,6%
+* Pré-treino: 5.523 teses linearizadas, ~332M tokens, splits temporais
+* Fine-tuning: 16.567 pares em 3 tarefas a partir do texto (resumo,
+  palavras-chave, título)
+* RAG: 1.274.203 trechos do corpo inteiro; índice BM25 sobre os 5 primeiros
+  trechos de cada tese
+* Benchmarks: 1.556 casos (teste ≥ 2024). Baselines medidas: recuperação
+  título→documento recall@1 82,8%, recall@10 91,6%; classe majoritária 74,0%.
+  O índice remove o título do próprio documento do texto indexado; sem isso o
+  recall@1 dava 98% medindo a capa
 
 ## Como rodar
 
@@ -42,7 +48,13 @@ pip install -r requirements.txt
 python -m src.crawler.harvest --lookfor economia   # coleta (retomável)
 python -m src.staging.build                        # Raw → Staging
 python -m src.processed.pipeline                   # Staging → Processed
-python -m src.curated.build                        # Processed → Curated
+python -m src.curated.build                        # produtos de resumo (opcional)
+
+# texto integral: coleta e as quatro camadas
+python -m src.crawler.fetch_fulltext --tema-estrito --paralelo 24
+python -m src.staging.texto_integral               # raw/fulltext → Staging
+python -m src.processed.texto_integral             # limpeza + pseudonimização
+python -m src.curated.texto_integral               # os 4 produtos da Curated
 
 python tests/run.py                                # 17 testes, sem rede
 ```
