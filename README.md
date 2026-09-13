@@ -30,13 +30,14 @@ Anonimização   118.288 → 118.288   252.260 entidades → pseudônimos HMAC
 Produtos da Curated, todos derivados do corpo das teses (o resumo aparece só
 como alvo supervisionado da tarefa de resumir):
 
-* Pré-treino: 5.523 teses linearizadas, ~332M tokens, splits temporais
+* Pré-treino: 5.523 teses linearizadas, ~332M tokens, divisão aleatória
+  70/20/10 com semente fixa
 * Fine-tuning: 16.567 pares em 3 tarefas a partir do texto (resumo,
   palavras-chave, título)
 * RAG: 1.274.203 trechos do corpo inteiro, índice BM25 sobre os 5 primeiros
   trechos de cada tese
-* Benchmarks: 1.556 casos (teste ≥ 2024). Baselines medidas: recuperação
-  título→documento recall@1 82,8%, recall@10 91,6%, classe majoritária 74,0%.
+* Benchmarks: 1.104 casos no split de teste. Baselines medidas: recuperação
+  título→documento recall@1 86,6%, recall@10 94,2%, classe majoritária 75,2%.
   O índice remove o título do próprio documento do texto indexado, para a
   consulta não ser respondida pela capa
 

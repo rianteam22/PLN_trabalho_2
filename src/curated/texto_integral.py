@@ -14,8 +14,7 @@ import pyarrow.parquet as pq
 
 from .. import lineage, paths
 from .bm25 import BM25
-from .build import (ANO_TESTE, ANO_VALIDACAO, PALAVRAS_CHUNK, SOBREPOSICAO,
-                    TOKENS_POR_PALAVRA)
+from .build import PALAVRAS_CHUNK, SOBREPOSICAO, TOKENS_POR_PALAVRA
 
 log = logging.getLogger(__name__)
 
@@ -23,14 +22,25 @@ PALAVRAS_ENTRADA_SFT = 1200
 PALAVRAS_ENTRADA_BENCH = 300
 CHUNKS_INDEXADOS_POR_DOC = 5
 CONSULTAS_BASELINE = 500
+FRACAO_VALIDACAO = 0.2
+FRACAO_TESTE = 0.1
+SEMENTE_SPLIT = 13
 
 
-def _split(ano: int | None) -> str:
-    if ano and ano >= ANO_TESTE:
-        return "teste"
-    if ano == ANO_VALIDACAO:
-        return "validacao"
-    return "treino"
+def _atribui_splits(ids) -> dict[str, str]:
+    ordem = sorted(ids)
+    random.Random(SEMENTE_SPLIT).shuffle(ordem)
+    n_teste = round(len(ordem) * FRACAO_TESTE)
+    n_val = round(len(ordem) * FRACAO_VALIDACAO)
+    splits = {}
+    for i, d in enumerate(ordem):
+        if i < n_teste:
+            splits[d] = "teste"
+        elif i < n_teste + n_val:
+            splits[d] = "validacao"
+        else:
+            splits[d] = "treino"
+    return splits
 
 
 def _jsonl(caminho: Path, linhas) -> int:
@@ -43,7 +53,7 @@ def _jsonl(caminho: Path, linhas) -> int:
     return n
 
 
-def constroi_pretrain(corpos, docs, destino: Path) -> dict[str, Any]:
+def constroi_pretrain(corpos, docs, splits, destino: Path) -> dict[str, Any]:
     destino.mkdir(parents=True, exist_ok=True)
     saidas = {s: (destino / f"{s}.jsonl").open("w", encoding="utf-8")
               for s in ("treino", "validacao", "teste")}
@@ -60,7 +70,7 @@ def constroi_pretrain(corpos, docs, destino: Path) -> dict[str, Any]:
                 "sha256_pdf": corpo.get("sha256_pdf"),
             },
         }
-        s = _split(doc.get("ano"))
+        s = splits[doc["id"]]
         saidas[s].write(json.dumps(linha, ensure_ascii=False) + "\n")
         contagem[s] += 1
         palavras += corpo["texto"].count(" ") + 1
@@ -123,7 +133,7 @@ def constroi_rag(corpos, docs, destino: Path) -> dict[str, Any]:
             "palavras_por_chunk": PALAVRAS_CHUNK, "sobreposicao": SOBREPOSICAO}
 
 
-def constroi_sft(corpos, docs, destino: Path) -> dict[str, Any]:
+def constroi_sft(corpos, docs, splits, destino: Path) -> dict[str, Any]:
     destino.mkdir(parents=True, exist_ok=True)
 
     def inicio(texto: str, n: int) -> str:
@@ -133,7 +143,7 @@ def constroi_sft(corpos, docs, destino: Path) -> dict[str, Any]:
     for corpo in corpos:
         doc = docs[corpo["id"]]
         cabeca = inicio(corpo["texto"], PALAVRAS_ENTRADA_SFT)
-        s = _split(doc.get("ano"))
+        s = splits[doc["id"]]
         if doc.get("resumo"):
             resumir.append({"split": s, "id": doc["id"],
                             "instruction": "Escreva o resumo desta tese a partir do inicio do texto.",
@@ -154,7 +164,7 @@ def constroi_sft(corpos, docs, destino: Path) -> dict[str, Any]:
     return {"pares": sum(tarefas.values()), "tarefas": tarefas}
 
 
-def constroi_benchmarks(corpos, docs, destino: Path,
+def constroi_benchmarks(corpos, docs, splits, destino: Path,
                         indice: Path) -> dict[str, Any]:
     destino.mkdir(parents=True, exist_ok=True)
 
@@ -162,7 +172,7 @@ def constroi_benchmarks(corpos, docs, destino: Path,
     casos_nivel, casos_rec = [], []
     for corpo in corpos:
         doc = docs[corpo["id"]]
-        if _split(doc.get("ano")) != "teste":
+        if splits[doc["id"]] != "teste":
             continue
         if doc.get("nivel") in niveis:
             casos_nivel.append({
@@ -226,10 +236,11 @@ def constroi(base: Path | None = None) -> dict[str, Any]:
         columns=["id", "titulo", "resumo", "assuntos", "ano", "nivel",
                  "idioma", "instituicao"]).to_pylist()}
 
-    r_pre = constroi_pretrain(corpos, docs, base / "pretrain")
+    splits = _atribui_splits([c["id"] for c in corpos])
+    r_pre = constroi_pretrain(corpos, docs, splits, base / "pretrain")
     r_rag = constroi_rag(corpos, docs, base / "rag")
-    r_sft = constroi_sft(corpos, docs, base / "sft")
-    r_ben = constroi_benchmarks(corpos, docs, base / "benchmarks",
+    r_sft = constroi_sft(corpos, docs, splits, base / "sft")
+    r_ben = constroi_benchmarks(corpos, docs, splits, base / "benchmarks",
                                 base / "rag" / "indice_bm25.pkl")
 
     itens = (r_pre["documentos"] + r_rag["chunks"] + r_sft["pares"] + r_ben["casos"])
@@ -243,6 +254,8 @@ def constroi(base: Path | None = None) -> dict[str, Any]:
             "Itens publicados": itens,
             "Tokens de pré-treino": f"{r_pre['tokens_estimados'] / 1e6:.1f}M",
         },
+        "split": {"metodo": "aleatorio", "treino": 0.7, "validacao": FRACAO_VALIDACAO,
+                  "teste": FRACAO_TESTE, "semente": SEMENTE_SPLIT},
         "pretrain": r_pre, "rag": r_rag, "sft": r_sft, "benchmarks": r_ben,
         "segundos": round(time.time() - t0, 1),
     }
