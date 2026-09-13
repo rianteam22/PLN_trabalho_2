@@ -17,3 +17,4 @@ data/processed/_pii/
 *.png.tmp
 .claude/
 docs/
+*.docx
