@@ -37,8 +37,8 @@ como alvo supervisionado da tarefa de resumir):
   trechos de cada tese
 * Benchmarks: 1.556 casos (teste ≥ 2024). Baselines medidas: recuperação
   título→documento recall@1 82,8%, recall@10 91,6%; classe majoritária 74,0%.
-  O índice remove o título do próprio documento do texto indexado; sem isso o
-  recall@1 dava 98% medindo a capa
+  O índice remove o título do próprio documento do texto indexado, para a
+  consulta não ser respondida pela capa
 
 ## Como rodar
 
