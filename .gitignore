@@ -1,5 +1,4 @@
-# Dados nunca entram no repositorio: a camada Raw sozinha passa de 1 GB e e
-# reconstruivel a partir do codigo mais o plano de particoes.
+# dados: pesados e reconstruiveis a partir do codigo
 data/
 *.log
 plan_economia.json

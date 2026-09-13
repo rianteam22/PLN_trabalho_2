@@ -218,8 +218,7 @@ def raw_stats() -> dict[str, Any]:
     if ft:
         tentados = sum(ft.values())
         obtidos = ft.get("ok", 0)
-        # opcional: nao entra no criterio de completude da camada — e uma
-        # extracao incremental por natureza, 13/21 nao significa "coleta aberta"
+        # opcional: extracao incremental, nao trava o status da camada
         etapas.append({
             "nome": "Texto integral (PDF)", "feito": obtidos, "total": tentados,
             "opcional": True,
