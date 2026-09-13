@@ -12,10 +12,10 @@ fine-tuning, RAG e benchmarks de avaliação.
 
 | Camada | Saída | Observação |
 |---|---|---|
-| Raw | 153.478 registros | cobertura auditada, zero ids faltando; 98,0% com resumo |
+| Raw | 153.478 registros | cobertura auditada, zero ids faltando, 98,0% com resumo |
 | Staging | 153.478 linhas | 45+ chaves de Dublin Core viram 23 colunas tipadas |
-| Processed | 118.288 documentos | 77,1% retidos; PII residual zero em 400 amostrados |
-| Texto integral | 5.531 teses completas | 1,57 bilhão de caracteres; corpo pseudonimizado |
+| Processed | 118.288 documentos | 77,1% retidos, PII residual zero em 400 amostrados |
+| Texto integral | 5.531 teses completas | 1,57 bilhão de caracteres, corpo pseudonimizado |
 | Curated | 1,3 milhão de itens | derivada exclusivamente do texto integral |
 
 Pipeline da camada Processed:
@@ -33,10 +33,10 @@ como alvo supervisionado da tarefa de resumir):
 * Pré-treino: 5.523 teses linearizadas, ~332M tokens, splits temporais
 * Fine-tuning: 16.567 pares em 3 tarefas a partir do texto (resumo,
   palavras-chave, título)
-* RAG: 1.274.203 trechos do corpo inteiro; índice BM25 sobre os 5 primeiros
+* RAG: 1.274.203 trechos do corpo inteiro, índice BM25 sobre os 5 primeiros
   trechos de cada tese
 * Benchmarks: 1.556 casos (teste ≥ 2024). Baselines medidas: recuperação
-  título→documento recall@1 82,8%, recall@10 91,6%; classe majoritária 74,0%.
+  título→documento recall@1 82,8%, recall@10 91,6%, classe majoritária 74,0%.
   O índice remove o título do próprio documento do texto indexado, para a
   consulta não ser respondida pela capa
 
@@ -91,7 +91,7 @@ documentos têm economia no assunto, 6.256 só no título e 83.295 só no resumo
 
 O painel (`python -m src.monitor.server`) mostra as quatro camadas ao vivo.
 Cada camada publica um `_meta/stats.json` com entrada, saída e motivo de cada
-descarte; o painel apenas lê esses arquivos. Servidor da biblioteca padrão,
+descarte. O painel apenas lê esses arquivos. Servidor da biblioteca padrão,
 com SSE.
 
 O `navegador.html` abre com clique duplo, sem servidor: arraste a pasta
