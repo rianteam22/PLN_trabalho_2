@@ -8,6 +8,7 @@ import logging
 import sys
 import time
 from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterator
@@ -15,6 +16,8 @@ from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
 import requests
+
+import threading
 
 from .. import lineage, paths
 from . import resolvers
@@ -46,20 +49,30 @@ class Cortesia:
         self.espera = espera
         self._ultimo: dict[str, float] = {}
         self._robots: dict[str, RobotFileParser | None] = {}
+        self._trava = threading.Lock()
+        self._por_host: dict[str, threading.Lock] = {}
 
     def espera_vez(self, url: str) -> None:
+        # Trava por host: redirecionadores como hdl.handle.net fazem lanes
+        # diferentes tocarem o mesmo repositorio de destino, e o espacamento
+        # precisa valer entre elas tambem.
         host = urlparse(url).netloc
-        agora = time.monotonic()
-        falta = self.espera - (agora - self._ultimo.get(host, 0.0))
-        if falta > 0:
-            time.sleep(falta)
-        self._ultimo[host] = time.monotonic()
+        with self._trava:
+            cadeado = self._por_host.setdefault(host, threading.Lock())
+        with cadeado:
+            agora = time.monotonic()
+            falta = self.espera - (agora - self._ultimo.get(host, 0.0))
+            if falta > 0:
+                time.sleep(falta)
+            self._ultimo[host] = time.monotonic()
 
     def permitido(self, url: str) -> bool:
         """``robots.txt`` do host permite buscar esta URL?"""
         p = urlparse(url)
         host = f"{p.scheme}://{p.netloc}"
-        if host not in self._robots:
+        with self._trava:
+            conhecido = host in self._robots
+        if not conhecido:
             rp = RobotFileParser()
             rp.set_url(host + "/robots.txt")
             try:
@@ -71,9 +84,11 @@ class Cortesia:
                     rp = None
             except requests.RequestException:
                 rp = None
-            self._robots[host] = rp
+            with self._trava:
+                self._robots[host] = rp
             log.debug("robots.txt de %s: %s", host, "lido" if rp else "ausente")
-        rp = self._robots[host]
+        with self._trava:
+            rp = self._robots[host]
         return True if rp is None else rp.can_fetch(USER_AGENT, url)
 
 
@@ -230,6 +245,25 @@ def _grava(res: Resultado) -> Path:
     return destino
 
 
+def _ids_prioritarios() -> set[str]:
+    """Ids com economia no assunto ou no titulo, o nucleo do tema."""
+    import re
+    import unicodedata
+
+    import pyarrow.parquet as pq
+
+    def norm(v):
+        if isinstance(v, list):
+            v = " ".join(str(x) for x in v if x)
+        s = unicodedata.normalize("NFKD", str(v or "").lower())
+        return "".join(c for c in s if not unicodedata.combining(c))
+
+    tabela = pq.read_table(paths.STAGING / "documents.parquet",
+                           columns=["id", "assuntos", "titulo"]).to_pylist()
+    return {d["id"] for d in tabela
+            if re.search(r"econom", norm(d["assuntos"]) + " " + norm(d["titulo"]))}
+
+
 def executa(
     quantidade: int,
     *,
@@ -237,36 +271,80 @@ def executa(
     por_host: int = POR_HOST,
     espera: float = ESPERA_HOST,
     tamanho_max_mb: int = TAMANHO_MAX_MB,
+    paralelo: int = 1,
+    prioridade_tema: bool = False,
 ) -> dict[str, Any]:
     paths.ensure_dirs()
     ckpt = Checkpoint(paths.CHECKPOINT_DB)
     feitos = ckpt.done_keys("fulltext", definitivos=DEFINITIVOS)
 
     docs = _candidatos(entrada, feitos)
+    if prioridade_tema:
+        prio = _ids_prioritarios()
+        docs.sort(key=lambda d: d["id"] not in prio)
+        log.info("prioridade tematica: %d dos %d elegiveis tem economia no "
+                 "assunto ou titulo", sum(1 for d in docs if d["id"] in prio), len(docs))
     fila = intercala(docs, por_host)[:quantidade]
     log.info("texto integral: %d documentos elegiveis, %d ja feitos, %d nesta execucao "
-             "(%d hosts)", len(docs), len(feitos), len(fila),
-             len({_host(d) for d in fila}))
+             "(%d hosts, paralelo=%d)", len(docs), len(feitos), len(fila),
+             len({_host(d) for d in fila}), paralelo)
 
-    sessao = requests.Session()
-    sessao.headers.update({"User-Agent": USER_AGENT,
-                           "Accept": "text/html,application/pdf,*/*"})
+    local = threading.local()
+
+    def sessao_do_worker() -> requests.Session:
+        s = getattr(local, "sessao", None)
+        if s is None:
+            s = requests.Session()
+            s.headers.update({"User-Agent": USER_AGENT,
+                              "Accept": "text/html,application/pdf,*/*"})
+            local.sessao = s
+        return s
+
     cortesia = Cortesia(espera)
     tamanho_max = tamanho_max_mb * 1_000_000
 
     contagem: dict[str, int] = defaultdict(int)
-    caracteres = paginas = 0
+    caracteres = paginas = feitos_agora = 0
+    trava = threading.Lock()
     t0 = time.time()
 
-    for i, doc in enumerate(fila, 1):
-        res = processa(doc, sessao, cortesia, tamanho_max=tamanho_max)
-        contagem[res.estado] += 1
+    def um_doc(doc: dict) -> Resultado:
+        return processa(doc, sessao_do_worker(), cortesia, tamanho_max=tamanho_max)
+
+    def registra(doc: dict, res: Resultado) -> None:
+        nonlocal caracteres, paginas, feitos_agora
         if res.estado == "ok":
             _grava(res)
-            caracteres += res.detalhe["n_caracteres"]
-            paginas += res.detalhe["n_paginas"]
         ckpt.mark("fulltext", res.doc_id, res.estado, **res.detalhe)
-        log.info("[%d/%d] %-20s %s", i, len(fila), res.estado, doc["id"])
+        with trava:
+            contagem[res.estado] += 1
+            feitos_agora += 1
+            n = feitos_agora
+            if res.estado == "ok":
+                caracteres += res.detalhe["n_caracteres"]
+                paginas += res.detalhe["n_paginas"]
+        if n % 25 == 0 or paralelo == 1:
+            ritmo = n / max(time.time() - t0, 1) * 60
+            log.info("[%d/%d] %-20s %s | %.0f docs/min",
+                     n, len(fila), res.estado, doc["id"], ritmo)
+
+    if paralelo <= 1:
+        for doc in fila:
+            registra(doc, um_doc(doc))
+    else:
+        # Cada host e processado por um unico worker, em serie, o que preserva
+        # a cortesia por host mesmo com dezenas de hosts andando ao mesmo tempo.
+        por_host_fila: dict[str, list] = defaultdict(list)
+        for d in fila:
+            por_host_fila[_host(d)].append(d)
+
+        def processa_host(docs_do_host: list) -> None:
+            for d in docs_do_host:
+                registra(d, um_doc(d))
+
+        hosts_ordenados = sorted(por_host_fila.values(), key=len, reverse=True)
+        with ThreadPoolExecutor(max_workers=paralelo) as pool:
+            list(pool.map(processa_host, hosts_ordenados))
 
     segundos = time.time() - t0
     st = {
@@ -314,6 +392,10 @@ def main(argv=None) -> int:
                     help=f"segundos entre requisicoes ao mesmo host (padrao {ESPERA_HOST})")
     ap.add_argument("--tamanho-max", type=int, default=TAMANHO_MAX_MB,
                     help=f"teto de download em MB (padrao {TAMANHO_MAX_MB})")
+    ap.add_argument("--paralelo", type=int, default=1,
+                    help="hosts atendidos ao mesmo tempo; cada host continua serial")
+    ap.add_argument("--prioridade-tema", action="store_true",
+                    help="coleta primeiro quem tem economia no assunto ou titulo")
     ap.add_argument("--entrada", type=Path, default=paths.PROCESSED)
     args = ap.parse_args(argv)
 
@@ -322,7 +404,8 @@ def main(argv=None) -> int:
 
     quantidade = args.quantidade if args.quantidade is not None else _pergunta_quantidade()
     st = executa(quantidade, entrada=args.entrada, por_host=args.por_host,
-                 espera=args.espera, tamanho_max_mb=args.tamanho_max)
+                 espera=args.espera, tamanho_max_mb=args.tamanho_max,
+                 paralelo=args.paralelo, prioridade_tema=args.prioridade_tema)
 
     print(f"\ntentados {st['tentados']} | com texto {st['obtidos']} "
           f"({st['kpis']['Taxa']}) | {st['segundos']}s")
