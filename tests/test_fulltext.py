@@ -138,6 +138,9 @@ class _CortesiaFalsa:
     def espera_vez(self, url):
         pass
 
+    def marca(self, url):
+        pass
+
     def permitido(self, url):
         return True
 
