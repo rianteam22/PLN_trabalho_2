@@ -163,8 +163,7 @@ function painelRaw(r){
 
   const auditoria = perdidos === 0 && p.soma_particoes
     ? `<div class="aviso bom"><b>Cobertura verificada.</b> As ${fmt(p.n_particoes)} partições somam
-       <b>${fmt(p.soma_particoes)}</b> registros, exatamente o total declarado pela API.
-       Nenhum registro fora de alcance.</div>`
+       <b>${fmt(p.soma_particoes)}</b> registros, exatamente o total declarado pela API.</div>`
     : `<div class="aviso erro"><b>${fmt(perdidos)} registros inalcançáveis</b> em
        ${fmt(p.truncadas)} partições truncadas. A soma das partições
        (${fmt(p.soma_particoes)}) não fecha com o total declarado (${fmt(p.total_declarado)}).</div>`;
@@ -198,7 +197,7 @@ function painelRaw(r){
              ${dist.n_anos_invalidos ? `<div class="aviso" style="margin-top:10px">
                <b>${fmt(dist.n_anos_invalidos)} registros com data implausível</b>, fora do
                histograma: ${dist.anos_invalidos.map(([a,n])=>`<code>${esc(a)}</code>×${fmt(n)}`)
-                 .slice(0,8).join(", ")}. Erro de catalogação na origem — a camada
+                 .slice(0,8).join(", ")}. Erro de catalogação na origem; a camada
                Processed decide entre corrigir e quarentenar.</div>` : ""}</div>
            <div>${barras(dist.por_instituicao, "Maiores instituições",
                   `${fmt(dist.n_instituicoes)} instituições distintas`)}</div>

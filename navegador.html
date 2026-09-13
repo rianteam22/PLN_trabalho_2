@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Navegador do corpus — BDTD · Economia</title>
+<title>Navegador do corpus (BDTD, Economia)</title>
 <style>
   :root{
     --bg:#f4f6f4; --panel:#ffffff; --ink:#182420; --muted:#5c6a64; --faint:#8a968f;
@@ -128,11 +128,9 @@
     <button id="btn-pasta">Escolher pasta…</button>
     <button id="btn-fsa" class="leve" hidden>Escolher e lembrar</button>
     <input id="inp-pasta" type="file" webkitdirectory hidden>
-    <p class="dica">Sem servidor e sem upload: o navegador lê os <code>.json.gz</code>
-       localmente, com descompressão nativa. Nada sai da sua máquina.
-       Uma página aberta do disco não pode ler pasta nenhuma sozinha — entregar a
-       pasta é o consentimento. No Chrome e Edge ela fica lembrada: das próximas
-       vezes, reabrir é um clique.</p>
+    <p class="dica">A página lê os <code>.json.gz</code> direto do disco, sem
+       servidor e sem upload. No Chrome e no Edge a pasta fica lembrada para as
+       próximas visitas.</p>
   </div>
   <div id="progresso" hidden>
     <div id="barra"><i></i></div>
@@ -143,7 +141,7 @@
 
 <main id="app" hidden>
   <div id="barra-filtros">
-    <input id="q" type="search" placeholder="buscar por título, autor ou id — atalho /">
+    <input id="q" type="search" placeholder="buscar por título, autor ou id (atalho /)">
     <select id="f-ano"><option value="">ano · todos</option></select>
     <select id="f-inst"><option value="">instituição · todas</option></select>
     <select id="f-niv"><option value="">nível · todos</option></select>
@@ -165,7 +163,7 @@
         <button id="pg-prox">próxima ›</button>
       </nav>
     </section>
-    <aside id="detalhe"><p class="vazio">Selecione um registro — setas ↑↓ navegam, / busca.</p></aside>
+    <aside id="detalhe"><p class="vazio">Selecione um registro. Setas ↑↓ navegam; / busca.</p></aside>
   </div>
 </main>
 
@@ -237,7 +235,7 @@ function progresso(feitos) {
 
 async function indexar() {
   if (!('DecompressionStream' in window))
-    return aviso('Este navegador não tem DecompressionStream — use uma versão recente de Chrome, Edge, Firefox ou Safari.');
+    return aviso('Este navegador não tem DecompressionStream. Use uma versão recente de Chrome, Edge, Firefox ou Safari.');
   if (!S.files.length)
     return aviso('Nenhum raw/records/*.json.gz encontrado. Arraste a pasta data/ ou data/raw.');
 
@@ -330,7 +328,7 @@ function aplicar() {
     fs = [...fs].sort((a, b) => a.t.localeCompare(b.t, 'pt'));
   S.filtrados = fs; S.pag = 0; S.sel = -1;
   renderLista(); renderConta();
-  $('#detalhe').innerHTML = '<p class="vazio">Selecione um registro — setas ↑↓ navegam, / busca.</p>';
+  $('#detalhe').innerHTML = '<p class="vazio">Selecione um registro. Setas ↑↓ navegam; / busca.</p>';
 }
 
 function renderConta() {
@@ -419,7 +417,7 @@ function renderDetalhe() {
     ABAS.map(([k, rot], n) =>
       `<button data-aba="${k}" role="tab" class="${k === S.aba ? 'ativa' : ''}">${rot}</button>`
     ).join('') +
-    `<span class="atalho">teclas 1–4</span></div>
+    `<span class="atalho">teclas 1 a 4</span></div>
      <div id="aba-corpo"></div>`;
   $('#detalhe .abas').onclick = ev => {
     const b = ev.target.closest('button[data-aba]');
@@ -501,7 +499,7 @@ function abaRaw(e, d) {
     ? `<p class="secao">Texto integral (raw/fulltext)</p>
        <div id="ft-zona"><button id="btn-ft">abrir texto integral</button></div>` : '';
 
-  return `<div class="banner ok">Como veio da API, sem tratamento — ${chaves.length} campos.</div>
+  return `<div class="banner ok">Como veio da API, sem tratamento: ${chaves.length} campos.</div>
      <table class="campos">${linhas.join('')}</table>
      ${resumos ? '<p class="secao">Resumo (campo description)</p>' + resumos : ''}
      ${ft}
@@ -512,7 +510,7 @@ function abaRaw(e, d) {
 async function abaStaging(e) {
   const {reg, semExport} = await navReg('staging', e.id);
   if (semExport) return SEM_EXPORT;
-  if (!reg) return '<div class="banner">Não está na Staging — reprocesse a camada.</div>';
+  if (!reg) return '<div class="banner">Não está na Staging. Reprocesse a camada.</div>';
   const ordem = [
     ['titulo', 'Título'], ['autor', 'Autor'], ['contribuidores', 'Contribuidores'],
     ['assuntos', 'Assuntos'], ['data_publicacao', 'Data de publicação'],
@@ -524,25 +522,24 @@ async function abaStaging(e) {
   ];
   const resumo = reg.resumo ? `<p class="secao">Resumo</p><p class="prose">${esc(reg.resumo)}</p>` : '';
   return `<div class="banner ok">Tipado, sem limpeza: 45+ chaves do rawData viram 23 colunas.
-       Nomes ainda reais — a anonimização é papel da Processed.</div>` +
+       Os nomes ainda são reais; a anonimização acontece na Processed.</div>` +
     tabelaCampos(reg, ordem, ['id', 'resumo', 'resumos', 'titulos', 'citacao']) + resumo;
 }
 
 async function abaProcessed(e) {
   const {reg, semExport} = await navReg('processed', e.id);
   if (semExport) return SEM_EXPORT;
-  if (!reg) return '<div class="banner">Não está na Processed — reprocesse a camada.</div>';
+  if (!reg) return '<div class="banner">Não está na Processed. Reprocesse a camada.</div>';
 
   if (reg.status === 'quarentena')
-    return `<div class="banner"><strong>Descartado na Normalização</strong> —
-        motivo: <span class="mono">${esc(reg.motivo)}</span>
+    return `<div class="banner"><strong>Descartado na Normalização.</strong>
+        Motivo: <span class="mono">${esc(reg.motivo)}</span>
         ${reg.n_caracteres != null ? ` · ${fmt(reg.n_caracteres)} caracteres de resumo` : ''}.
-        O registro segue em <span class="mono">processed/_rejected/quarentena.jsonl</span>;
-        nada é apagado.</div>`;
+        O registro segue em <span class="mono">processed/_rejected/quarentena.jsonl</span>.</div>`;
 
   if (reg.status === 'duplicata')
-    return `<div class="banner"><strong>Removido na Deduplicação</strong> —
-        o mesmo trabalho sobrevive no representante
+    return `<div class="banner"><strong>Removido na Deduplicação.</strong>
+        O trabalho segue no representante
         <button id="btn-rep" class="leve" data-id="${esc(reg.representante)}">
           ${esc(reg.representante)}</button>
         · cluster <span class="mono">${esc(String(reg.cluster || '')).slice(0, 12)}</span>.
@@ -559,9 +556,9 @@ async function abaProcessed(e) {
   ];
   const resumo = reg.resumo ? `<p class="secao">Resumo (normalizado)</p><p class="prose">${esc(reg.resumo)}</p>` : '';
   const resumoEn = reg.resumo_en ? `<p class="secao">Resumo (en)</p><p class="prose">${esc(reg.resumo_en)}</p>` : '';
-  return `<div class="banner ok">Sobreviveu às 4 etapas: padronização, normalização,
-       deduplicação e anonimização. Pessoas viraram pseudônimos estáveis
-       (HMAC) — o mapa reverso fica fora desta camada.</div>` +
+  return `<div class="banner ok">Passou pelas 4 etapas: padronização, normalização,
+       deduplicação e anonimização. Nomes viraram pseudônimos estáveis (HMAC);
+       o mapa reverso fica fora desta camada.</div>` +
     tabelaCampos(reg, ordem, ['id', 'status', 'resumo', 'resumo_en', 'assuntos']) +
     (reg.assuntos ? tabelaCampos({assuntos: reg.assuntos}, [['assuntos', 'Assuntos']]) : '') +
     resumo + resumoEn;
@@ -575,7 +572,7 @@ async function abaCurated(e) {
     const causa = p.reg && p.reg.status === 'quarentena'
       ? `foi descartado na Normalização (<span class="mono">${esc(p.reg.motivo)}</span>)`
       : p.reg && p.reg.status === 'duplicata'
-        ? 'foi removido na Deduplicação — os produtos usam o representante'
+        ? 'foi removido na Deduplicação; os produtos usam o representante'
         : 'não consta nos produtos gerados';
     return `<div class="banner">Não aparece na Curated: ${causa}.</div>`;
   }
@@ -584,7 +581,7 @@ async function abaCurated(e) {
   const itens = [
     ['Pré-treino', reg.pretrain
       ? `split <strong>${esc(reg.pretrain)}</strong>`
-      : 'fora — só documentos em português entram'],
+      : 'fora (entram só documentos em português)'],
     ['SFT', sft ? `${sft}` : 'nenhum par'],
     ['RAG', reg.rag ? `${fmt(reg.rag)} trecho${reg.rag > 1 ? 's' : ''} no índice` : 'nenhum trecho'],
     ['Benchmarks', reg.benchmarks ? reg.benchmarks.map(esc).join(' · ') : 'nenhum caso'],
@@ -667,7 +664,7 @@ async function abrePorHandle(handle) {
 if (FSA) leHandle().then(h => {
   if (!h) return;
   const btn = $('#btn-reabrir');
-  btn.textContent = `Reabrir “${h.name}” — a pasta da última vez`;
+  btn.textContent = `Reabrir "${h.name}"`;
   btn.hidden = false;
   btn.onclick = () => abrePorHandle(h);
 });
