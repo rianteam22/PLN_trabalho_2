@@ -13,7 +13,7 @@ import pyarrow.parquet as pq
 
 from .. import lineage, paths
 from ..lineage import StageReport
-from .anonimizacao import Anonimizador
+from .anonimizacao import Anonimizador, auditoria_nomes
 
 log = logging.getLogger(__name__)
 
@@ -82,6 +82,7 @@ def executa(saida: Path | None = None) -> dict[str, Any]:
 
     aceitos: list[dict] = []
     quarentena: list[dict] = []
+    residuais: list[str] = []
     for b in brutos:
         if b["id"] not in tratados:
             et.descartou("fora_do_tratamento", 1)
@@ -93,7 +94,10 @@ def executa(saida: Path | None = None) -> dict[str, Any]:
             quarentena.append({"id": b["id"], "motivo": "texto_curto",
                                "n_caracteres": len(texto)})
             continue
-        texto, _ = anon.limpa_texto(texto, nomes_por_id.get(b["id"], {}))
+        nomes = nomes_por_id.get(b["id"], {})
+        texto, _ = anon.limpa_texto(texto, nomes, titulados=True)
+        if auditoria_nomes(texto, nomes):
+            residuais.append(b["id"])
         aceitos.append({
             "id": b["id"], "texto": texto, "n_paginas": b.get("n_paginas"),
             "n_caracteres": len(texto), "sha256_pdf": b.get("sha256_pdf"),
@@ -107,7 +111,8 @@ def executa(saida: Path | None = None) -> dict[str, Any]:
         for q in quarentena:
             fh.write(json.dumps(q, ensure_ascii=False) + "\n")
 
-    et.anota(caracteres=sum(a["n_caracteres"] for a in aceitos))
+    et.anota(caracteres=sum(a["n_caracteres"] for a in aceitos),
+             **{f"pii_{k}": v for k, v in sorted(anon.contagem.items())})
     et.finaliza(len(aceitos))
     st = {
         "descricao": "Corpo das teses limpo e pseudonimizado; descartes com motivo "
@@ -115,6 +120,13 @@ def executa(saida: Path | None = None) -> dict[str, Any]:
         "entrada": len(brutos),
         "saida": len(aceitos),
         "etapas": [et.to_dict()],
+        "auditoria_nomes": {
+            "criterio": "prenome e ultimo sobrenome de autor ou contribuidor a ate "
+                        "quatro palavras de distancia, sem acento e sem caixa",
+            "documentos_auditados": len(aceitos),
+            "documentos_com_nome_residual": len(residuais),
+            "exemplos": residuais[:10],
+        },
         "segundos": round(time.time() - t0, 1),
     }
     lineage.write_stats(saida, st)
@@ -130,6 +142,8 @@ def main(argv=None) -> int:
     print(f"entrada: {st['entrada']} | saida: {st['saida']}")
     for k, v in st["etapas"][0]["descartes"].items():
         print(f"  descarte {k}: {v}")
+    au = st["auditoria_nomes"]
+    print(f"auditoria de nomes: {au['documentos_com_nome_residual']} de {au['documentos_auditados']} com nome residual")
     return 0
 
 

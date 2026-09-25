@@ -127,7 +127,7 @@ def executa(entrada: Path, saida: Path, limite: int | None = None) -> dict[str, 
     et.anota(entidades_distintas=st_anon["entidades_distintas"],
              **st_anon["ocorrencias"])
     etapas.append(et.finaliza(len(limpos)))
-    anon.salva_vault()
+    anon.salva_vault(recomeca=True)
 
     auditoria = anonimizacao.auditoria_residual(limpos)
     if auditoria["total_residual"]:

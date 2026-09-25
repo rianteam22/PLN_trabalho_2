@@ -15,7 +15,7 @@ fine-tuning, RAG e benchmarks de avaliação.
 | Raw | 153.478 registros | cobertura auditada, zero ids faltando, 98,0% com resumo |
 | Staging | 153.478 linhas | 45+ chaves de Dublin Core viram 23 colunas tipadas |
 | Processed | 118.288 documentos | 77,1% retidos, PII residual zero em 400 amostrados |
-| Texto integral | 5.531 teses completas | 1,57 bilhão de caracteres, corpo pseudonimizado |
+| Texto integral | 5.531 teses completas | 1,57 bilhão de caracteres, nomes residuais em 1,1% das teses |
 | Curated | 1,3 milhão de itens | derivada exclusivamente do texto integral |
 
 Pipeline da camada Processed:
@@ -24,7 +24,7 @@ Pipeline da camada Processed:
 Padronização   153.478 → 153.478   45.313 idiomas reclassificados pelo texto
 Normalização   153.478 → 121.310   −32.168: curtos, boilerplate, sem resumo
 Deduplicação   121.310 → 118.288   −3.022 em 2.977 clusters (3 níveis)
-Anonimização   118.288 → 118.288   252.260 entidades → pseudônimos HMAC
+Anonimização   118.288 → 118.288   252.251 entidades → pseudônimos HMAC
 ```
 
 Produtos da Curated, todos derivados do corpo das teses (o resumo aparece só
@@ -34,10 +34,10 @@ como alvo supervisionado da tarefa de resumir):
   70/20/10 com semente fixa
 * Fine-tuning: 16.567 pares em 3 tarefas a partir do texto (resumo,
   palavras-chave, título)
-* RAG: 1.274.203 trechos do corpo inteiro, índice BM25 sobre os 5 primeiros
+* RAG: 1.273.535 trechos do corpo inteiro, índice BM25 sobre os 5 primeiros
   trechos de cada tese
 * Benchmarks: 1.104 casos no split de teste. Baselines medidas: recuperação
-  título→documento recall@1 86,6%, recall@10 94,2%, classe majoritária 75,2%.
+  título→documento recall@1 86,4%, recall@10 94,2%, classe majoritária 75,2%.
   O índice remove o título do próprio documento do texto indexado, para a
   consulta não ser respondida pela capa
 
@@ -57,7 +57,7 @@ python -m src.staging.texto_integral               # raw/fulltext → Staging
 python -m src.processed.texto_integral             # limpeza + pseudonimização
 python -m src.curated.texto_integral               # os 4 produtos da Curated
 
-python tests/run.py                                # 17 testes, sem rede
+python tests/run.py                                # 29 testes, sem rede
 ```
 
 A coleta usa checkpoint em SQLite e pode ser interrompida e retomada. O padrão
