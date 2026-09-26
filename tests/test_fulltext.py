@@ -183,3 +183,14 @@ def test_robots_bloqueado_nao_baixa():
                    _SessaoFalsa(_RespostaFalsa(DSPACE)), Nega(), tamanho_max=1)
     assert res.estado == "robots"
     print("  robots respeitado antes de qualquer download")
+
+
+def test_handle_separado_por_prefixo():
+    from src.crawler.fetch_fulltext import _faixa
+    fgv = {"urls": ["http://hdl.handle.net/10438/123"]}
+    ufmg = {"urls": ["https://hdl.handle.net/1843/BUBD-9"]}
+    usp = {"urls": ["https://www.teses.usp.br/teses/x"]}
+    assert _faixa(fgv) == "hdl.handle.net/10438"
+    assert _faixa(ufmg) == "hdl.handle.net/1843"
+    assert _faixa(usp) == "www.teses.usp.br"
+    print("  handle dividido por prefixo: fgv e ufmg em filas distintas")

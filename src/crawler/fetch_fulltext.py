@@ -217,6 +217,16 @@ def _host(doc: dict[str, Any]) -> str:
     return ""
 
 
+def _faixa(doc: dict[str, Any]) -> str:
+    """Fila serial do documento: o host, ou o prefixo do handle, que aponta para um repositorio."""
+    for u in (doc.get("urls") or []):
+        if u and (p := urlparse(u)).netloc:
+            if p.netloc == "hdl.handle.net":
+                return f"{p.netloc}/{p.path.strip('/').split('/')[0]}"
+            return p.netloc
+    return ""
+
+
 def intercala(docs: list[dict], por_host: int) -> list[dict]:
     """Alterna entre hosts, no máximo ``por_host`` de cada."""
     filas: dict[str, deque] = defaultdict(deque)
@@ -261,8 +271,8 @@ def _grava(res: Resultado) -> Path:
     return destino
 
 
-def _ids_tema_estrito() -> set[str]:
-    """Ids com economia no assunto E no resumo, o recorte mais defensavel."""
+def _ids_tema_estrito(exige_resumo: bool = True) -> set[str]:
+    """Ids com economia no assunto e, com ``exige_resumo``, tambem no resumo."""
     import re
     import unicodedata
 
@@ -278,7 +288,8 @@ def _ids_tema_estrito() -> set[str]:
                            columns=["id", "assuntos", "resumo", "resumos"]).to_pylist()
     return {d["id"] for d in tabela
             if re.search(r"econom", norm(d["assuntos"]))
-            and re.search(r"econom", norm(d["resumo"]) + " " + norm(d["resumos"]))}
+            and (not exige_resumo
+                 or re.search(r"econom", norm(d["resumo"]) + " " + norm(d["resumos"])))}
 
 
 def _ids_prioritarios() -> set[str]:
@@ -310,17 +321,18 @@ def executa(
     paralelo: int = 1,
     prioridade_tema: bool = False,
     tema_estrito: bool = False,
+    tema_assunto: bool = False,
 ) -> dict[str, Any]:
     paths.ensure_dirs()
     ckpt = Checkpoint(paths.CHECKPOINT_DB)
     feitos = ckpt.done_keys("fulltext", definitivos=DEFINITIVOS)
 
     docs = _candidatos(entrada, feitos)
-    if tema_estrito:
-        alvo = _ids_tema_estrito()
+    if tema_estrito or tema_assunto:
+        alvo = _ids_tema_estrito(exige_resumo=not tema_assunto)
         docs = [d for d in docs if d["id"] in alvo]
-        log.info("tema estrito: %d documentos com economia no assunto e no resumo",
-                 len(docs))
+        log.info("tema: %d documentos pendentes com economia no assunto%s",
+                 len(docs), "" if tema_assunto else " e no resumo")
     if prioridade_tema:
         prio = _ids_prioritarios()
         docs.sort(key=lambda d: d["id"] not in prio)
@@ -385,7 +397,7 @@ def executa(
         # a cortesia por host mesmo com dezenas de hosts andando ao mesmo tempo.
         por_host_fila: dict[str, list] = defaultdict(list)
         for d in fila:
-            por_host_fila[_host(d)].append(d)
+            por_host_fila[_faixa(d)].append(d)
 
         def processa_host(docs_do_host: list) -> None:
             for d in docs_do_host:
@@ -447,6 +459,8 @@ def main(argv=None) -> int:
                     help="coleta primeiro quem tem economia no assunto ou titulo")
     ap.add_argument("--tema-estrito", action="store_true",
                     help="coleta apenas quem tem economia no assunto E no resumo")
+    ap.add_argument("--tema-assunto", action="store_true",
+                    help="coleta quem tem economia no assunto, com ou sem no resumo")
     ap.add_argument("--entrada", type=Path, default=paths.PROCESSED)
     args = ap.parse_args(argv)
 
@@ -457,7 +471,7 @@ def main(argv=None) -> int:
     st = executa(quantidade, entrada=args.entrada, por_host=args.por_host,
                  espera=args.espera, tamanho_max_mb=args.tamanho_max,
                  paralelo=args.paralelo, prioridade_tema=args.prioridade_tema,
-                 tema_estrito=args.tema_estrito)
+                 tema_estrito=args.tema_estrito, tema_assunto=args.tema_assunto)
 
     print(f"\ntentados {st['tentados']} | com texto {st['obtidos']} "
           f"({st['kpis']['Taxa']}) | {st['segundos']}s")
